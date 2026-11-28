@@ -6,7 +6,7 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**60 项全部通过**（约 89 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**72 项全部通过**（约 86 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
 七只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot / hood、sndk、spcx、xe
 四只 2026-11-28 试点），只验证引擎复现试点结论，不代表 live 取数。
@@ -349,3 +349,42 @@ python3 -m unittest discover -s tests -v
   （`_nvda_fin` / `_mu_fin` / `_rf_erp`）；全部离线。
 - **结果**：通过。
 - **集成后测试**：60 项全部通过（45 项原有 + 本节 15 项）。
+
+## 16. 拆股后收盘断档修复（TestFetchPriceSplitGap，12 项）
+
+- **背景**：2026-11-28 数据核对（`hidden_files/data-check-20261128-7tickers.md`
+  §1c，SNDK 不通过）：SNDK 8:1 拆股（2026-11-20）后 Yahoo chart v8 日线
+  11-20/23/24/25/27 五根收盘全为 null，`_closes` 丢 null 行后 `fetch_price`
+  静默取了 11-19 的 94.39 美元，估值日被悄悄写成 2026-11-19；且同一趟
+  consensus.json 用 85.36、valuations.json 用 94.39，两个现价。
+- **改了什么**：
+  - `scripts/market.py`：`fetch_price` 在估值日收盘取不到时不得静默取旧价——
+    优先用 Yahoo info 现价补齐（`_yf_info_price`，须核对 `regularMarketTime`
+    日期与估值日一致），补不到抛错（由 `run_price` 记该只 price_error、
+    `_price_beta` 走上次 valuations.json 并标 stale）。`as_of` 给定时严格核对
+    交易日（对不上或 info 取不到都抛错）；`as_of=None` 时最新日线比今天旧
+    超过 4 天（任何正常休市间隔的上限，周五→节后周二）才强制核对、补不到抛错，
+    ≤4 天时 info 取不到沿用日线（无法证实断档，不为一次 info 抖动杀死周末趟），
+    info 交易日更新则补齐。返回新增 `price_filled_from_info` 与
+    `chart_last_close_date`，source 写清补齐口径与日期。`_today_utc()` 抽出
+    供测试桩日期。
+  - `scripts/fetch_all.py`：`run_consensus` 在 `run_price` 已取到现价时用
+    run_price 的价覆盖共识 info 价（记 `price_source`“与 valuations 同一现价”），
+    同一趟只剩一个现价；run_price 未跑时保留共识自己的 info 价。`run_valuations`
+    收尾补 `price_source`：模型未写的票补 live 取数来源，info 补齐的票一律以
+    补齐来源为准（SNDK 的补齐标注由此进 valuations.json）。
+- **测了什么**：SNDK 式断档 fixture（11-19 收盘 94.39、之后五根 null）下
+  as_of=2026-11-27 补齐 85.36（日期 2026-11-27、filled 标志、source 含“补齐”
+  与 11-19）；info 交易日 11-25 对不上估值日时抛错（含“不静默取旧价”）；
+  info 无现价时抛错；估值日收盘正常时一次也不碰 info；as_of=None 周六断档
+  补齐、周末无断档不补齐；间隔 ≤4 天 info 取不到沿用日线、间隔 >4 天 info
+  无 regularMarketTime 抛错；共识用 run_price 价覆盖（94.39→85.36）与无
+  run_price 时保留自有价；valuations 补齐来源进文件。
+- **怎么测**：桩 `urlopen`（chart 断档文档）与桩 yfinance info（`sys.modules`
+  注入）、桩 `_today_utc`；Pipeline 级用桩 `fetch_consensus` /
+  `_price_beta` / `compute_*` 测共识统价与 price_source 落盘；全部离线。
+- **结果**：通过。
+- **集成后测试**：72 项全部通过（60 项原有 + 本节 12 项）。
+- **重跑后复核（待 parent 触发重跑）**：SNDK 现价应为 85.36 美元左右、
+  估值日回 2026-11-27、反向 DCF 回试点口径附近（隐含 EPS 7.11 / 中值营收口径
+  148.1% / 峰值营收口径 51.2%）；七只无回归（目标价 headline 与核对清单一致）。

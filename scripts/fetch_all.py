@@ -234,7 +234,18 @@ class Pipeline:
                         "评级分布合计与 numberOfAnalystOpinions 口径可能不一致，原样并列，不调和。"),
                "tickers": {}}
         for t in TICKERS:
-            out["tickers"][t] = market_mod.fetch_consensus(t, as_of=self.as_of)
+            rec = market_mod.fetch_consensus(t, as_of=self.as_of)
+            # 同一趟一个现价：valuations 用 run_price 的现价，共识的 info 现价只作
+            # 后备——run #8 教训：consensus 取 85.36、valuations 取 94.39，同一趟
+            # 两个现价（SNDK 拆股后 chart 日线断档）。run_price 未跑或该只取不到
+            # 时保留共识自己的 info 现价。
+            p = (self.run.get("price") or {}).get(t) or {}
+            pr = p.get("price") or {}
+            if pr.get("price") is not None:
+                rec["price"] = pr["price"]
+                rec["price_source"] = "run_price（与 valuations 同一现价：%s，%s）" % (
+                    pr.get("source"), pr.get("date"))
+            out["tickers"][t] = rec
         write_json_atomic(self._out("consensus.json"), out)
         self.run["consensus"] = out
         return out
@@ -744,6 +755,19 @@ class Pipeline:
         except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
             out["tickers"]["XE"] = {"ticker": "XE",
                                       "error": "XE 估值失败：%s" % repr(exc)[:300]}
+        # 现价来源标注：模型未写 price_source 的票补 live 取数来源；info 补齐的票
+        # 一律以补齐来源为准（SNDK 拆股断档修复后，该票的来源须写清补齐口径与日期）。
+        # 价格走上次 valuations.json 回退的票（本次 price 源未取到）不在此列，
+        # 其 stale 标记已由 _price_beta / stale_inputs 承担。
+        for t in TICKERS:
+            rec = out["tickers"].get(t)
+            if not isinstance(rec, dict) or "error" in rec:
+                continue
+            pr = ((self.run.get("price") or {}).get(t) or {}).get("price") or {}
+            if not pr.get("source"):
+                continue
+            if pr.get("price_filled_from_info") or "price_source" not in rec:
+                rec["price_source"] = pr["source"]
         out["stale_inputs"] = sorted(set(stale_inputs))
         write_json_atomic(self._out("valuations.json"), out)
         self.run["valuations"] = out

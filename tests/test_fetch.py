@@ -449,6 +449,270 @@ class _FakeInfoTicker:
         return self._info
 
 
+def _chart_doc_split_gap():
+    """SNDK 式拆股后断档（2026-11-28 实测）：11-19 收盘 94.39 美元，
+    11-20/23/24/25/27 五根收盘全为 null（adjclose 与 close 同为 null）。"""
+    days = [("2026-11-18", 90.0), ("2026-11-19", 94.39),
+            ("2026-11-20", None), ("2026-11-23", None), ("2026-11-24", None),
+            ("2026-11-25", None), ("2026-11-27", None)]
+    ts = [int(datetime.datetime.fromisoformat(d + "T12:00:00+00:00").timestamp())
+          for d, _ in days]
+    closes = [c for _, c in days]
+    return {"chart": {"result": [{"timestamp": ts,
+                                  "indicators": {"quote": [{"close": list(closes)}],
+                                                 "adjclose": [{"adjclose": list(closes)}]}}]}}
+
+
+def _chart_doc_normal_close():
+    """正常日线：11-27 收盘 150.49 美元，无断档。"""
+    days = [("2026-11-25", 148.0), ("2026-11-26", None), ("2026-11-27", 150.49)]
+    ts = [int(datetime.datetime.fromisoformat(d + "T12:00:00+00:00").timestamp())
+          for d, _ in days]
+    closes = [c for _, c in days]
+    return {"chart": {"result": [{"timestamp": ts,
+                                  "indicators": {"quote": [{"close": list(closes)}],
+                                                 "adjclose": [{"adjclose": list(closes)}]}}]}}
+
+
+class _FakeInfoModule:
+    """sys.modules['yfinance'] 替身：Ticker 只提供 info（现价补齐用）。
+
+    forbid=True 时 Ticker 一被实例化即失败——用于断言正常路径完全不碰 info。
+    """
+
+    def __init__(self, info_by_symbol=None, forbid=False):
+        self._info_by_symbol = info_by_symbol or {}
+        self._forbid = forbid
+
+    def Ticker(self, symbol):
+        if self._forbid:
+            raise AssertionError("info 不应被调用：%s" % symbol)
+        info = self._info_by_symbol[symbol]
+
+        class _T:
+            @property
+            def info(self):
+                return info
+
+            def history(self, period=None, interval=None):
+                raise AssertionError("history 不应被调用：%s" % symbol)
+
+        return _T()
+
+
+def _sndk_info(market_date="2026-11-27", price=85.36):
+    """SNDK info 替身：currentPrice 85.36，regularMarketTime 为给定交易日 21:00 UTC。"""
+    ts = int(datetime.datetime.fromisoformat(
+        market_date + "T21:00:00+00:00").timestamp())
+    return {"currentPrice": price, "regularMarketTime": ts, "previousClose": 73.61}
+
+
+class TestFetchPriceSplitGap(unittest.TestCase):
+    """拆股后收盘断档修复（2026-11-28 数据核对 §1c，SNDK 不通过）：
+    8:1 拆股后 chart v8 日线 11-20/23/24/25/27 五根收盘全为 null，
+    _closes 丢 null 行后旧代码静默取了 11-19 的 94.39 美元、估值日被悄悄写成
+    2026-11-19。修复后：估值日收盘取不到时优先用 Yahoo info 现价补齐（须核对
+    regularMarketTime 日期），补不到抛错（由 run_price 记 error、_price_beta
+    标 stale），不得静默取旧价。全部离线：桩 urlopen + 桩 yfinance info。"""
+
+    def setUp(self):
+        market_mod._CHART_CACHE.clear()
+        self._orig_urlopen = urllib.request.urlopen
+        self._orig_today = market_mod._today_utc
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        urllib.request.urlopen = self._orig_urlopen
+        market_mod._today_utc = self._orig_today
+        market_mod._CHART_CACHE.clear()
+        sys.modules.pop("yfinance", None)
+
+    def _stub_chart(self, doc):
+        urllib.request.urlopen = lambda req, timeout=None: _FakeResp(doc)
+
+    def test_asof_split_gap_fills_from_info(self):
+        # as_of=2026-11-27：chart 最后可用收盘 11-19（94.39）→ info 补齐 85.36
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule({"SNDK": _sndk_info()})
+        out = market_mod.fetch_price("SNDK", as_of="2026-11-27")
+        self.assertEqual(out["price"], 85.36)
+        self.assertEqual(out["date"], "2026-11-27")
+        self.assertEqual(out["previous_close"], 73.61)
+        self.assertTrue(out["price_filled_from_info"])
+        self.assertEqual(out["chart_last_close_date"], "2026-11-19")
+        self.assertIn("info", out["source"])
+        self.assertIn("补齐", out["source"])
+        self.assertIn("2026-11-19", out["source"])
+
+    def test_asof_split_gap_info_date_mismatch_raises(self):
+        # info 现价对应交易日 11-25，不是估值日 11-27：不许拿 11-25 的价冒充
+        # 11-27 收盘，也不许回落到 11-19 的旧价——抛错，标 stale。
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule(
+            {"SNDK": _sndk_info(market_date="2026-11-25")})
+        with self.assertRaises(ValueError) as ctx:
+            market_mod.fetch_price("SNDK", as_of="2026-11-27")
+        self.assertIn("不静默取旧价", str(ctx.exception))
+        self.assertIn("2026-11-19", str(ctx.exception))
+
+    def test_asof_split_gap_info_missing_raises(self):
+        # info 也无现价：抛错，不静默取旧价。
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule({"SNDK": {}})
+        with self.assertRaises(ValueError) as ctx:
+            market_mod.fetch_price("SNDK", as_of="2026-11-27")
+        self.assertIn("不静默取旧价", str(ctx.exception))
+
+    def test_asof_normal_close_does_not_touch_info(self):
+        # 估值日收盘正常取到：原样返回，info 一次也不碰。
+        self._stub_chart(_chart_doc_normal_close())
+        sys.modules["yfinance"] = _FakeInfoModule(forbid=True)
+        out = market_mod.fetch_price("NVDA", as_of="2026-11-27")
+        self.assertEqual(out["price"], 150.49)
+        self.assertEqual(out["date"], "2026-11-27")
+        self.assertFalse(out["price_filled_from_info"])
+        self.assertEqual(out["chart_last_close_date"], "2026-11-27")
+
+    def test_latest_split_gap_fills_from_info(self):
+        # as_of=None（Actions 实跑口径）：今天 2026-11-28（周六），chart 最后
+        # 可用收盘 11-19，info 交易日 11-27 更新 → 补齐 85.36、日期 11-27。
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule({"SNDK": _sndk_info()})
+        market_mod._today_utc = lambda: datetime.date(2026, 11, 28)
+        out = market_mod.fetch_price("SNDK")
+        self.assertEqual(out["price"], 85.36)
+        self.assertEqual(out["date"], "2026-11-27")
+        self.assertTrue(out["price_filled_from_info"])
+        self.assertEqual(out["chart_last_close_date"], "2026-11-19")
+
+    def test_latest_weekend_no_fill(self):
+        # as_of=None，周六：chart 最后收盘 11-27（周五），info 交易日同为 11-27，
+        # 只是周末无新交易——不补齐、不抛错，原样返回周五收盘。
+        self._stub_chart(_chart_doc_normal_close())
+        sys.modules["yfinance"] = _FakeInfoModule(
+            {"NVDA": _sndk_info(market_date="2026-11-27", price=150.49)})
+        market_mod._today_utc = lambda: datetime.date(2026, 11, 28)
+        out = market_mod.fetch_price("NVDA")
+        self.assertEqual(out["price"], 150.49)
+        self.assertEqual(out["date"], "2026-11-27")
+        self.assertFalse(out["price_filled_from_info"])
+
+    def test_latest_split_gap_info_missing_raises(self):
+        # as_of=None，chart 断档且 info 取不到：抛错，不静默取 11-19 旧价。
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule({"SNDK": {}})
+        market_mod._today_utc = lambda: datetime.date(2026, 11, 28)
+        with self.assertRaises(ValueError) as ctx:
+            market_mod.fetch_price("SNDK")
+        self.assertIn("不静默取旧价", str(ctx.exception))
+
+    def test_latest_short_gap_info_missing_keeps_bar(self):
+        # 间隔 ≤4 天（周一，今天 2026-11-23，最后收盘 11-19）且 info 取不到：
+        # 无法证实断档（可能是正常周末），沿用日线、不为一次 info 抖动杀死
+        # 周末趟。生产上 info 与共识同源，共识能跑时 info 一定在。
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule({"SNDK": {}})
+        market_mod._today_utc = lambda: datetime.date(2026, 11, 23)
+        out = market_mod.fetch_price("SNDK")
+        self.assertEqual(out["price"], 94.39)
+        self.assertEqual(out["date"], "2026-11-19")
+        self.assertFalse(out["price_filled_from_info"])
+
+    def test_latest_long_gap_info_without_market_date_raises(self):
+        # 间隔 >4 天（今天 2026-11-28，最后收盘 11-19）且 info 无
+        # regularMarketTime、无法核对交易日：抛错，不静默取旧价。
+        self._stub_chart(_chart_doc_split_gap())
+        sys.modules["yfinance"] = _FakeInfoModule(
+            {"SNDK": {"currentPrice": 85.36, "previousClose": 73.61}})
+        market_mod._today_utc = lambda: datetime.date(2026, 11, 28)
+        with self.assertRaises(ValueError) as ctx:
+            market_mod.fetch_price("SNDK")
+        self.assertIn("不静默取旧价", str(ctx.exception))
+
+    def test_consensus_uses_run_price(self):
+        # 同一趟一个现价：run_price 已取到 SNDK 85.36（info 补齐）时，共识的
+        # info 现价（本测桩成 94.39，模拟 run #8 的分歧）须被 run_price 覆盖。
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            pipe.run["price"] = {
+                "SNDK": {"price": {"price": 85.36, "date": "2026-11-27",
+                                   "source": "Yahoo/yfinance info currentPrice（补齐）",
+                                   "price_filled_from_info": True}},
+                "NVDA": {"price": {"price": 150.49, "date": "2026-11-27",
+                                   "source": "Yahoo chart v8",
+                                   "price_filled_from_info": False}},
+            }
+            orig = market_mod.fetch_consensus
+            market_mod.fetch_consensus = lambda s, as_of=None: {
+                "ticker": s, "price": 94.39 if s == "SNDK" else 150.49}
+            try:
+                out = pipe.run_consensus()
+            finally:
+                market_mod.fetch_consensus = orig
+            self.assertEqual(out["tickers"]["SNDK"]["price"], 85.36)
+            self.assertIn("run_price", out["tickers"]["SNDK"]["price_source"])
+            self.assertIn("与 valuations 同一现价",
+                          out["tickers"]["SNDK"]["price_source"])
+            self.assertEqual(out["tickers"]["NVDA"]["price"], 150.49)
+
+    def test_consensus_keeps_own_price_without_run_price(self):
+        # run_price 未跑（如 --only consensus）：共识保留自己的 info 现价。
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            orig = market_mod.fetch_consensus
+            market_mod.fetch_consensus = lambda s, as_of=None: {
+                "ticker": s, "price": 85.36}
+            try:
+                out = pipe.run_consensus()
+            finally:
+                market_mod.fetch_consensus = orig
+            self.assertEqual(out["tickers"]["SNDK"]["price"], 85.36)
+            self.assertNotIn("price_source", out["tickers"]["SNDK"])
+
+    def test_valuations_carries_info_fill_price_source(self):
+        # info 补齐的现价来源须进 valuations.json：模型未写 price_source 时补
+        # live 来源；补齐的票一律以补齐来源为准。
+        with tempfile.TemporaryDirectory() as tmp:
+            fin = {"tickers": {t: {"annual": [], "quarterly": []}
+                               for t in fetch_all_mod.TICKERS}}
+            with open(os.path.join(tmp, "financials.json"), "w") as f:
+                json.dump(fin, f)
+            pipe = Pipeline(tmp)
+            fill_src = ("Yahoo/yfinance info currentPrice（chart v8 日线自 2026-11-19 "
+                        "起收盘缺失，info 现价补齐，交易日 2026-11-27）")
+            pipe.run["price"] = {
+                t: {"price": {"price": 100.0, "date": "2026-11-27",
+                              "source": fill_src,
+                              "price_filled_from_info": True}}
+                for t in fetch_all_mod.TICKERS}
+            orig_peer = market_mod.fetch_peer_info
+            market_mod.fetch_peer_info = lambda syms: {}
+            orig_compute = {name: getattr(val_mod, name) for name in
+                            ("compute_nvda", "compute_mu", "compute_sndk",
+                             "compute_intc", "compute_hood", "compute_spcx",
+                             "compute_xe")}
+            for name in orig_compute:
+                setattr(val_mod, name, lambda *a, **k: {})
+            try:
+                def fake_price_beta(ticker):
+                    return ({"price": {"price": 100.0, "date": "2026-11-27"},
+                             "beta_weekly_5y": {"beta": 2.0, "correlation": 0.5,
+                                                "n": 261, "freq": "1wk",
+                                                "estimated": False,
+                                                "basis": "measured"},
+                             "beta_monthly_5y": None, "beta_weekly_2y": None,
+                             "year_end_prices": None}, False)
+
+                pipe._price_beta = fake_price_beta
+                out = pipe.run_valuations()
+            finally:
+                market_mod.fetch_peer_info = orig_peer
+                for name, fn in orig_compute.items():
+                    setattr(val_mod, name, fn)
+            for t in fetch_all_mod.TICKERS:
+                self.assertEqual(out["tickers"][t]["price_source"], fill_src)
+
+
 class TestPriceBetaIsolation(unittest.TestCase):
     """价格与 beta 彻底拆开（2026-11-28 run #6 教训）：run_price 里任一只票
     beta 失败曾杀死整源，retry 整源重跑把 price 源烧到 34 分钟。修复后每只票

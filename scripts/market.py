@@ -161,14 +161,50 @@ def ols_beta(stock_returns, market_returns):
     return {"beta": beta, "correlation": corr, "n": n}
 
 
+def _today_utc():
+    """今天（UTC 日期）：供 fetch_price 判断最新日线是否断档；测试可桩该函数。"""
+    return datetime.date.today()
+
+
+def _yf_info_price(symbol):
+    """yfinance info 现价：currentPrice/regularMarketPrice + regularMarketTime。
+
+    只在 chart/yfinance 日线缺失估值日收盘时作补齐用。返回
+    {"price", "market_date", "previous_close"}；market_date 为
+    regularMarketTime 的 UTC 日期（即该现价对应的交易日）。现价取不到时抛错。
+    """
+    info = _yf_ticker(symbol).info or {}
+    price = _float_or_none(info.get("currentPrice") or info.get("regularMarketPrice"))
+    if price is None:
+        raise ValueError("Yahoo info 无现价：%s" % symbol)
+    market_date = None
+    if info.get("regularMarketTime") is not None:
+        try:
+            market_date = datetime.datetime.fromtimestamp(
+                float(info["regularMarketTime"]),
+                datetime.timezone.utc).date().isoformat()
+        except (TypeError, ValueError, OverflowError):
+            market_date = None
+    return {"price": price, "market_date": market_date,
+            "previous_close": _float_or_none(info.get("previousClose"))}
+
+
 def fetch_price(symbol, as_of=None, timeout=60):
     """取收盘价。
 
     as_of 为 None 时取最新一根日线；给定 YYYY-MM-DD 时取该日及之前最后一根日线
     （用于复现试点估值日 2026-11-27 的收盘价）。
-    返回 {"price", "date", "previous_close", "source"}；date 为该根日线的 UTC 日期。
+    返回 {"price", "date", "previous_close", "source",
+    "price_filled_from_info", "chart_last_close_date"}；date 为该根日线的 UTC 日期。
     chart v8 在 Actions 共享出口会被限流 429（2026-11-28 首次运行实测），
     失败时走 yfinance 兜底（同一趟共识源已证明 yfinance 路在 Actions 里通）。
+
+    拆股后收盘断档（2026-11-28 实测：SNDK 8:1 拆股后 chart v8 日线
+    11-20/23/24/25/27 五根收盘全为 null，_closes 丢 null 行后静默取了 11-19 的
+    94.39 美元，估值日被悄悄写成 2026-11-19）：估值日收盘取不到时不得静默取
+    旧价——优先用 Yahoo info 现价补齐（须核对 info 的 regularMarketTime 日期
+    与估值日一致），补不到就抛错（由 run_price 记该只 price_error，
+    _price_beta 走上次 valuations.json 并标 stale）。
     """
     try:
         doc = _chart_json(symbol, "1mo", "1d", timeout=timeout)
@@ -192,8 +228,65 @@ def fetch_price(symbol, as_of=None, timeout=60):
     ts, price = eligible[-1]
     prev = eligible[-2][1] if len(eligible) >= 2 else None
     date = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date().isoformat()
+    filled = False
+    chart_last_close_date = date
+    if as_of is not None:
+        if date != as_of:
+            # 估值日收盘缺失（拆股后断档等）：info 现价补齐，须核对交易日；
+            # 交易日对不上或 info 取不到都抛错，不静默取旧价。
+            try:
+                info = _yf_info_price(symbol)
+            except Exception as exc:
+                raise ValueError(
+                    "%s 估值日 %s 收盘缺失（日线最后可用收盘 %s），Yahoo info 现价"
+                    "无法补齐（%s），不静默取旧价" % (symbol, as_of, date, repr(exc)[:200]))
+            if info["market_date"] != as_of:
+                raise ValueError(
+                    "%s 估值日 %s 收盘缺失（日线最后可用收盘 %s），Yahoo info 现价对应"
+                    "交易日为 %s，无法补齐估值日收盘，不静默取旧价"
+                    % (symbol, as_of, date, info["market_date"]))
+            price = info["price"]
+            if info["previous_close"] is not None:
+                prev = info["previous_close"]
+            date = as_of
+            filled = True
+            source = ("Yahoo/yfinance info currentPrice（chart v8 日线自 %s 起收盘缺失，"
+                      "info 现价补齐，交易日 %s）" % (chart_last_close_date, as_of))
+    else:
+        today = _today_utc()
+        if date < today.isoformat():
+            # 最新日线比今天旧：4 天以内可能是周末/节假日（正常），也可能是
+            # 拆股后断档；5 天以上则超出任何正常休市间隔（周五→节后周二为 4 天），
+            # 日线序列必定缺失收盘。用 info 的 regularMarketTime 区分：info 交易
+            # 日更新才补齐。info 取不到时：间隔 ≤4 天沿用日线（无法证实断档，
+            # 不为一次 info 抖动杀死周末趟）；间隔 >4 天抛错（由 run_price 记
+            # error、_price_beta 标 stale），不静默取旧价。
+            gap_days = (today - datetime.date.fromisoformat(date)).days
+            try:
+                info = _yf_info_price(symbol)
+            except Exception as exc:
+                if gap_days > 4:
+                    raise ValueError(
+                        "%s 最新日线收盘为 %s（早于今天 %s %d 天，超过正常休市间隔），"
+                        "Yahoo info 现价无法补齐（%s），不静默取旧价"
+                        % (symbol, date, today.isoformat(), gap_days, repr(exc)[:200]))
+                info = None
+            if info is not None and info["market_date"] is not None and info["market_date"] > date:
+                price = info["price"]
+                if info["previous_close"] is not None:
+                    prev = info["previous_close"]
+                date = info["market_date"]
+                filled = True
+                source = ("Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 %s，"
+                          "info 现价补齐，交易日 %s）" % (chart_last_close_date, date))
+            elif gap_days > 4 and info is not None and info["market_date"] is None:
+                raise ValueError(
+                    "%s 最新日线收盘为 %s（早于今天 %s %d 天，超过正常休市间隔），"
+                    "Yahoo info 现价无 regularMarketTime、无法核对交易日，不静默取旧价"
+                    % (symbol, date, today.isoformat(), gap_days))
     return {"price": price, "date": date, "previous_close": prev,
-            "source": source}
+            "source": source, "price_filled_from_info": filled,
+            "chart_last_close_date": chart_last_close_date}
 
 
 def _align_and_regress(bars_s, bars_m, as_of, freq, source, estimated, basis):
