@@ -6,7 +6,7 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**45 项全部通过**（约 88 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**60 项全部通过**（约 89 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
 七只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot / hood、sndk、spcx、xe
 四只 2026-11-28 试点），只验证引擎复现试点结论，不代表 live 取数。
@@ -269,3 +269,80 @@ python3 -m unittest discover -s tests -v
   正则断言行格式；全部离线。
 - **结果**：通过。
 - **集成后测试**：45 项全部通过（41 项原有 + 本节 4 项）。
+
+## 15. 价格与 beta 拆开 + beta 回退链（TestPriceBetaIsolation 2 项、TestBetaFallbackChain 9 项、TestValuationsSkipsTickerWithoutPrice 1 项、TestWaccEstimatedFlag 3 项）
+
+- **背景**：2026-11-28 run #6 全量重跑，price 源失败 2,065.2 秒（34 分钟），
+  `ValueError('beta 回归样本不足：n=4')`；valuations 连带失败（SNDK 无现价）；
+  其余 6 源 ok。根因链：`run_price` 任一只票 beta 失败即整源失败，且 `retry()`
+  整源重跑最多 3 次（每次 7 只票 × 4 次 Yahoo 取数，SPCX 的 chart 调用挂住/超时
+  反复烧时间）。沙箱本地 SPCX beta n=4、XE n=6（Yahoo 截断数据）、SNDK n=92；
+  试点里 SPCX beta 用的是 24 周数据 1.82，完整历史约 24 周。诊断另确认 n=4 是
+  SPCX、属 Yahoo 瞬时截断（事后复测两路都已恢复），且 `_series` 只在 chart 抛
+  异常时才走 yfinance 兜底、chart 以 200 返回 5 根 K 线时兜底一次也不触发
+  （见 hidden_files/rerun6-diagnosis-20261128.md §1）。
+- **改了什么**：
+  - `scripts/market.py`：`fetch_beta` 改成六档回退链（主口径不变：5 年周回归优先，
+    对标 ^GSPC；`ols_beta` 仍要求 n>=10）。1）主口径 rng + freq 回归（chart v8，
+    失败走 yfinance）；2）chart 返回截断数据（n<10）时改走 yfinance history 同窗口
+    周线取更长的序列；3）akshare 周线回归（仅周频，Yahoo 两路之后第三级）：同花顺
+    开源 akshare 的 `stock_us_hist_sina`，底层为新浪静态数据接口
+    `finance.sina.com.cn/staticdata/us/{代码}`，日线合成周线、前复权 qfq（与 Yahoo
+    adjclose 的调整口径对齐），XE 断档先截断（只取 2026-04-24 之后）；只补历史、
+    不取现价；4）日频回归（同窗口日线，仍不足改 1 年窗口日线，freq 标 1d）；
+    5）Yahoo info 自身 beta（`fetch_consensus` 已读 `beta_yahoo` 的路子）；
+    6）行业 beta（同业 info beta 中位数，`peer_symbols` 参数传入）。都取不到才抛
+    单只 ValueError。每档的 `source` 写清实际口径，`basis` 三档标明实测还是回退/
+    估算（measured / fallback_regression / estimated），估算档另有 `estimated: true`
+    （info beta、行业 beta）；回归档 `estimated: false`。新增 `_align_and_regress` /
+    `_regression_beta` / `_industry_beta` / `_akshare_daily_bars` /
+    `_truncate_daily_gaps` / `_weekly_bars_from_daily` / `_akshare_weekly_bars`
+    （同趟缓存）助手；旧 `fetch_beta` 的对齐与 as_of 逻辑原样移入助手，主口径返回
+    值除新增字段外不变。akshare 懒导入：未安装时抛错、自动走下一档，不阻塞管线。
+  - `scripts/fetch_all.py`：`run_price` 里每只票的价格单独 try/except 取，三个 beta
+    各自单独 try/except 取；beta 全失败也不影响该只的价格落盘，更不杀整源；失败
+    的调用记该只的 error 记录（写清哪个调用、什么错）。新增 `TICKER_PEER_SYMBOLS`
+    （行业 beta 回退档用的同业清单，与 valuations 同业取数口径一致）。
+    `_price_beta` 价格与 beta 分开回退：价格取到了、某档 beta 缺时只回退该档到上次
+    好值（标 stale），不丢价格；价格没取到且无上次好值才抛错；上次记录本身是 error
+    记录（无 price/beta）时同样视为无好值。`run_valuations` 七只票各自 try/except，
+    某只无现价（且无上次好值）或计算失败时只记该只 error，不杀死其余票；共识数据
+    `cons` 提到七个块之前，避免 NVDA 块失败导致 `cons` 未定义拖垮其余块。
+  - `scripts/valuations.py`：新增 `_beta_estimated(beta)`；七只 `compute_*` 输出里
+    加 `wacc_estimated`（该票主 WACC 所用的周 beta 是不是回退/估算口径）；MU/SNDK
+    的月 beta 腿另记 `wacc_month5_estimated` / `wacc_month_estimated`。beta 记录
+    本身（`beta` 字段）已带 source / estimated / basis，进 valuations.json 即带口径。
+  - 工作流文件本地副本：`.github/workflows/valuation-fetch.yml` 的 timeout-minutes
+    由 20 同步成 60（只改这一行；远端 main 已是 60，见提交 7535cca；本次不推工作流文件）。
+  - akshare 生效条件（未竟事，须另案经浏览器改工作流）：Actions 工作流目前只装
+    yfinance / edgartools，未装 akshare——本档在 Actions 里会因 ImportError 直接
+    走下一档（已用桩覆盖该路径，不阻塞）；要让它在 Actions 里真正生效，须在工作流
+    pip install 里加 akshare。本地真机冒烟（/tmp/akvenv，akshare 1.20.70）已验证
+    本档可用：SPCX 周线 25 根、beta 1.7445（n=24，与诊断 Yahoo 实测 1.74/n=24 一致）、
+    XE 截断后 32 根周线、beta 2.7556（n=31，与诊断 2.76/n=31 一致）、.INX 5 年周线
+    261 根。
+- **测了什么**：
+  - 价格/beta 隔离：SPCX 三个 beta 全失败时该只价格照常落盘、beta 记 None + error
+    （写清 `fetch_beta` 与 n=4），其余票不受影响；XE 价格失败时该只 price 记 None +
+    error，beta 照常取，其余票不受影响；两次 `run_price` 均不抛错。
+  - 回退链每一档（桩 `_series` / `_yf_closes` / `_akshare_weekly_bars` /
+    `_yf_ticker` / `fetch_peer_info`，全部离线）：chart 周线截断（n=5）→ yfinance
+    周线重取得 n=12、beta 2.0、basis fallback_regression；Yahoo 两路都短 →
+    akshare 周线取到 n=12、beta 2.0、source 标 akshare；周线三路都短 → 日频回归、
+    freq 标 1d、beta 2.0；回归四路都短 → info beta 1.5、estimated true；info 也无 →
+    同业 info beta 中位数 2.0（1.0/2.0/3.0 三只有效，peers_n 3）、source 标“行业 beta”；
+    六档全空 → 抛 ValueError（含“全部回退失败”），由 `run_price` 接住。
+  - akshare 助手：XE 式断档（2016 年 3 根、断约 3400 天、2026 年 5 根）截断后只剩
+    2026 段 5 根，连续交易日不触发截断；日线合成周线（10 个交易日 → 2 根周线，
+    时间戳为周一、收盘为周五收盘）；月频调用不走 akshare 档（被调即失败）。
+  - valuations 跳过无现价票：`_price_beta` 对 SNDK 抛错时，SNDK 记 error、其余六只
+    照常出值（桩 compute_*），valuations.json 正常落盘且与返回值一致。
+  - WACC 估算标注：NVDA 实测 beta → `wacc_estimated` False；info beta（估算）
+    → True；MU 周 beta 实测、月 beta 估算 → `wacc_estimated` False、
+    `wacc_month5_estimated` True。
+- **怎么测**：桩 `market.fetch_price` / `fetch_beta` / `fetch_year_end_prices`、
+  桩 `_series`（按 freq 分发短/长序列）与 `_yf_closes`、桩 `_akshare_weekly_bars`、
+  桩 `_yf_ticker` 的 info、桩 `fetch_peer_info`；试点复现的 fixture 输入复用
+  （`_nvda_fin` / `_mu_fin` / `_rf_erp`）；全部离线。
+- **结果**：通过。
+- **集成后测试**：60 项全部通过（45 项原有 + 本节 15 项）。

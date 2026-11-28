@@ -10,6 +10,10 @@ fetch_price/fetch_beta/fetch_year_end_prices 走 yfinance history 兜底
 
 beta 算法与试点脚本一致：5 年周收益率对数回归（复权收盘价，优先 adjclose），
 对标 ^GSPC；周对数收益率按时间戳对齐后取交集，取较短一方的长度。
+回退链见 fetch_beta：主口径失败时依次走 yfinance 周线、akshare 周线（同花顺
+开源，新浪静态数据接口，只补历史、不取现价）、日频回归、info beta、行业 beta；
+价格与 beta 彻底拆开（fetch_all.run_price），beta 再难取也不拖死价格。
+每档 beta 记录的 source 写清实际口径，basis 标实测/回退/估算。
 """
 import datetime
 import json
@@ -29,6 +33,8 @@ CHART_HOSTS = ("query2.finance.yahoo.com", "query1.finance.yahoo.com")
 _CHART_URL_TMPL = "https://{host}/v8/finance/chart/{sym}?range={rng}&interval={interval}"
 _CHART_CACHE = {}
 SPX = "^GSPC"
+AKSHARE_SPX_SYMBOL = ".INX"  # akshare（新浪接口）里的标普 500 代码，诊断实测可用
+_AKSHARE_WEEKLY_CACHE = {}  # 同趟内 akshare 周线只取一次（个股 + 指数各一）
 
 
 def _is_retryable(exc):
@@ -190,15 +196,13 @@ def fetch_price(symbol, as_of=None, timeout=60):
             "source": source}
 
 
-def fetch_beta(symbol, as_of=None, timeout=90, freq="1wk", rng="5y"):
-    """5 年收益率对数回归 beta（对标 ^GSPC）。
+def _align_and_regress(bars_s, bars_m, as_of, freq, source, estimated, basis):
+    """两序列按时间戳对齐后做对数收益率回归，返回 beta 记录。
 
-    freq="1wk" 为周频（基础口径，与试点一致）；freq="1mo" 为月频（MU 悲观情景
-    WACC 与交叉核对用）。as_of 给定时，只用截至日及之前的 K 线（复现试点口径）。
-    返回 {"beta", "correlation", "n", "as_of", "source"}。
+    样本不足（n<10）时 ols_beta 抛 ValueError，由 fetch_beta 接回退链，不在这里
+    编数。source 写清实际走的口径；basis 三档：measured（主口径实测回归）、
+    fallback_regression（回退口径实测回归）、estimated（info/行业 beta 估算）。
     """
-    bars_s, src_s = _series(symbol, rng, freq, timeout=timeout)
-    bars_m, src_m = _series(SPX, rng, freq, timeout=timeout)
     as_of_ts = None
     if as_of:
         d = datetime.date.fromisoformat(as_of)
@@ -207,17 +211,238 @@ def fetch_beta(symbol, as_of=None, timeout=90, freq="1wk", rng="5y"):
     if as_of_ts is not None:
         bars_s = [b for b in bars_s if b[0] <= as_of_ts]
         bars_m = [b for b in bars_m if b[0] <= as_of_ts]
-    # 按周对齐：取双方时间戳交集（周线时间戳基本一致；取交集后按时间排序）
+    # 按时间戳对齐：取双方时间戳交集（周线时间戳基本一致；取交集后按时间排序）
     map_m = dict(bars_m)
     common_ts = sorted(set(t for t, _v in bars_s) & set(map_m))
     s_aligned = [(t, dict(bars_s)[t]) for t in common_ts]
     m_aligned = [(t, map_m[t]) for t in common_ts]
     r = ols_beta(_log_returns(s_aligned), _log_returns(m_aligned))
-    src = src_s if src_s == src_m else "Yahoo chart v8 + yfinance history（混合）"
     return {"beta": r["beta"], "correlation": r["correlation"], "n": r["n"],
-            "freq": freq, "source": src,
+            "freq": freq, "source": source, "estimated": estimated,
+            "basis": basis,
             "as_of": as_of or datetime.datetime.fromtimestamp(
                 common_ts[-1], datetime.timezone.utc).date().isoformat()}
+
+
+def _regression_beta(symbol, rng, freq, as_of=None, timeout=90,
+                     basis="measured", source_note=""):
+    """单次回归尝试：_series 取数（chart v8，失败走 yfinance）→ 对齐 → 回归。
+
+    样本不足时抛 ValueError，由调用方接下一档回退。basis/source_note 由调用方
+    按所在档位填写（主口径 measured；日频回退 fallback_regression）。
+    """
+    bars_s, src_s = _series(symbol, rng, freq, timeout=timeout)
+    bars_m, src_m = _series(SPX, rng, freq, timeout=timeout)
+    src = src_s if src_s == src_m else "Yahoo chart v8 + yfinance history（混合）"
+    if source_note:
+        src = src + source_note
+    return _align_and_regress(bars_s, bars_m, as_of, freq, src,
+                              estimated=False, basis=basis)
+
+
+def _akshare_daily_bars(symbol):
+    """akshare 日线 (timestamp, 收盘价)：同花顺开源库 akshare 的 stock_us_hist_sina，
+    底层为新浪财经静态数据接口 finance.sina.com.cn/staticdata/us/{代码}
+    （诊断 hidden_files/rerun6-diagnosis-20261128.md §4 实测：七只全能取到，
+    SPCX 117 根与 Yahoo 日线一致；adjust="qfq" 前复权，与 Yahoo adjclose 的
+    调整口径对齐）。只补 beta 用的历史，不取现价（MU/NVDA 新浪现价与 Yahoo
+    对不上，分清之前不直取，见诊断 §4.3）。懒导入：akshare 未安装时抛错，
+    由 fetch_beta 接下一档，不阻塞管线（Actions 工作流目前只装 yfinance /
+    edgartools，要让本档在 Actions 里生效，须经浏览器在工作流 pip install 里
+    加 akshare，另案，不属本次改动）。"""
+    import akshare as ak
+    df = ak.stock_us_hist_sina(symbol=symbol, adjust="qfq")
+    if df is None or len(df) == 0:
+        raise ValueError("akshare 无历史数据：%s" % symbol)
+    dates = list(df["date"])
+    closes = list(df["close"])
+    out = []
+    for d, v in zip(dates, closes):
+        if v is None:
+            continue
+        try:
+            fv = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isnan(fv):
+            continue
+        try:
+            ts = d.timestamp()
+        except Exception:
+            try:
+                ts = datetime.datetime.fromisoformat(str(d)[:10]).replace(
+                    tzinfo=datetime.timezone.utc).timestamp()
+            except Exception:
+                continue
+        out.append((ts, fv))
+    out.sort(key=lambda x: x[0])
+    if not out:
+        raise ValueError("akshare 历史数据无可用收盘价：%s" % symbol)
+    return out
+
+
+def _truncate_daily_gaps(bars, max_gap_days=10):
+    """截断日线断档：相邻两根日线间隔 > max_gap_days 天时，只保留最后一段连续序列。
+
+    新浪 XE 序列 2019–2025 年 0 根、最大断档 3031 天（约 8.3 年），直接全量
+    合成周线会跨断档算出一根荒谬的周收益（86 根假周线）；截断后只剩 2026-04-24
+    起的 151 根，与 Yahoo 日线一致。正常周末/节假日间隔 ≤ 4 天，不触发截断。
+    """
+    if not bars:
+        return bars
+    cut = 0
+    for i in range(1, len(bars)):
+        if (bars[i][0] - bars[i - 1][0]) > max_gap_days * 86400:
+            cut = i
+    return bars[cut:]
+
+
+def _weekly_bars_from_daily(daily_bars):
+    """日线合成周线：按 ISO 周分组，取每周最后一根日线的收盘价；时间戳记该周
+    的周一 00:00 UTC（与 Yahoo 周线时间戳口径一致：周一起）。"""
+    weeks = {}
+    for ts, price in daily_bars:
+        d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date()
+        monday = d - datetime.timedelta(days=d.weekday())
+        monday_ts = datetime.datetime(monday.year, monday.month, monday.day,
+                                      tzinfo=datetime.timezone.utc).timestamp()
+        weeks[monday_ts] = (monday_ts, price)  # 日线已按时间排序，后到的覆盖
+    return sorted(weeks.values())
+
+
+def _window_start_ts(as_of, rng):
+    """回退档窗口起点（UTC 时间戳）：as_of（默认今天）往前推 rng 年。"""
+    end = datetime.date.fromisoformat(as_of) if as_of else datetime.date.today()
+    try:
+        years = int(rng[:-1]) if rng.endswith("y") else 5
+    except (TypeError, ValueError):
+        years = 5
+    try:
+        start = end.replace(year=end.year - years)
+    except ValueError:  # 2 月 29 日
+        start = end.replace(year=end.year - years, day=28)
+    return datetime.datetime(start.year, start.month, start.day,
+                             tzinfo=datetime.timezone.utc).timestamp()
+
+
+def _akshare_weekly_bars(symbol, rng="5y", as_of=None):
+    """akshare 周线 (bars, source)：日线 → 截断断档 → 合成周线 → 切 rng 窗口。
+
+    akshare 一次取全量日线，窗口在此处切（与 _series 的 rng 语义一致）。
+    同趟缓存：同一 symbol 只取一次。只在 fetch_beta 的周频调用里用。
+    """
+    if symbol in _AKSHARE_WEEKLY_CACHE:
+        bars = _AKSHARE_WEEKLY_CACHE[symbol]
+    else:
+        daily = _akshare_daily_bars(symbol)
+        bars = _weekly_bars_from_daily(_truncate_daily_gaps(daily))
+        _AKSHARE_WEEKLY_CACHE[symbol] = bars
+    start_ts = _window_start_ts(as_of, rng)
+    return [b for b in bars if b[0] >= start_ts], (
+        "akshare/同花顺开源 stock_us_hist_sina（新浪 "
+        "finance.sina.com.cn/staticdata/us，周线由日线合成，前复权 qfq）")
+
+
+def _industry_beta(peer_symbols):
+    """行业 beta：同业 info beta 的中位数（估算口径）。
+
+    复用 fetch_peer_info（单只失败只记不阻塞）；至少一只同业有 info beta 才
+    能算，否则抛错。返回 (中位数, 有效同业只数)。
+    """
+    peers = fetch_peer_info(list(peer_symbols))
+    betas = sorted(v["beta"] for v in peers.values()
+                   if isinstance(v, dict) and v.get("fetched")
+                   and v.get("beta") is not None)
+    if not betas:
+        raise ValueError("同业均无 info beta")
+    n = len(betas)
+    med = betas[n // 2] if n % 2 == 1 else (betas[n // 2 - 1] + betas[n // 2]) / 2
+    return med, n
+
+
+def fetch_beta(symbol, as_of=None, timeout=90, freq="1wk", rng="5y",
+               peer_symbols=None):
+    """beta 回退链（主口径不变：5 年周收益率对数回归优先，对标 ^GSPC）。
+
+    价格与 beta 已彻底拆开（见 fetch_all.run_price）：beta 再难取也不拖死价格。
+    各档按顺序试，前一档失败才走下一档；每档的 source 字段写清实际走的口径，
+    basis 标明实测还是回退/估算（measured / fallback_regression / estimated），
+    estimated=True 的档（info beta、行业 beta）算出的 WACC 在 valuations.py 里
+    另标估算（wacc_estimated）：
+      1. 主口径：rng + freq 回归（chart v8，失败走 yfinance history），实测；
+      2. yfinance 周线重取：chart 返回截断数据（n<10，如 SPCX 在沙箱里只剩 n=4）
+         时，改走 yfinance history 同窗口周线取更长的序列，实测回归；
+      3. akshare 周线回归（仅 freq=1wk）：同花顺开源 akshare 的 stock_us_hist_sina，
+         底层为新浪静态数据接口，日线合成周线、前复权 qfq；XE 断档先截断（只取
+         2026-04-24 之后）；只补历史、不取现价。实测回归；
+      4. 日频回归：同窗口日线回归，仍不足改 1 年窗口日线，freq 标 1d，实测回归；
+      5. Yahoo info 自身 beta（fetch_consensus 已读 beta_yahoo 的路子），估算；
+      6. 行业 beta：peer_symbols 的同业 info beta 中位数，估算；
+      都取不到才抛单只 ValueError（由 run_price 记该只 error，不杀整源）。
+    freq="1wk" 为周频（基础口径，与试点一致）；freq="1mo" 为月频（MU 悲观情景
+    WACC 与交叉核对用）。as_of 给定时，只用截至日及之前的 K 线（复现试点口径）。
+    返回 {"beta", "correlation", "n", "freq", "source", "estimated", "basis",
+    "as_of"}；估算档另有 "peers_n"（行业 beta 有效同业只数）。
+    """
+    errors = []
+    # 1. 主口径回归
+    try:
+        return _regression_beta(symbol, rng, freq, as_of, timeout)
+    except Exception as exc:  # noqa: BLE001 - 接回退链
+        errors.append("主口径 %s %s 回归：%s" % (rng, freq, repr(exc)[:200]))
+    # 2. yfinance 周线重取（chart 截断时换路取更长序列）
+    try:
+        bars_s = _yf_closes(symbol, rng, freq)
+        bars_m = _yf_closes(SPX, rng, freq)
+        return _align_and_regress(
+            bars_s, bars_m, as_of, freq,
+            "Yahoo/yfinance history %s %s（chart 数据截断回退）" % (rng, freq),
+            estimated=False, basis="fallback_regression")
+    except Exception as exc:  # noqa: BLE001 - 接回退链
+        errors.append("yfinance %s %s 重取：%s" % (rng, freq, repr(exc)[:200]))
+    # 3. akshare 周线回归（仅周频；Yahoo 两路之后第三级，只补历史、不取现价）
+    if freq == "1wk":
+        try:
+            bars_s, _src_s = _akshare_weekly_bars(symbol, rng, as_of)
+            bars_m, _src_m = _akshare_weekly_bars(AKSHARE_SPX_SYMBOL, rng, as_of)
+            return _align_and_regress(
+                bars_s, bars_m, as_of, freq,
+                "akshare/同花顺开源 stock_us_hist_sina %s 周线（新浪 "
+                "finance.sina.com.cn/staticdata/us，日线合成，前复权 qfq）" % rng,
+                estimated=False, basis="fallback_regression")
+        except Exception as exc:  # noqa: BLE001 - 接回退链
+            errors.append("akshare %s 周线：%s" % (rng, repr(exc)[:200]))
+    # 4. 日频回归：同窗口日线，仍不足改 1 年窗口日线
+    for daily_rng in dict.fromkeys((rng, "1y")):
+        try:
+            return _regression_beta(symbol, daily_rng, "1d", as_of, timeout,
+                                    basis="fallback_regression",
+                                    source_note="（%s %s 样本不足，日频回归回退）" % (rng, freq))
+        except Exception as exc:  # noqa: BLE001 - 接回退链
+            errors.append("日频回归 %s：%s" % (daily_rng, repr(exc)[:200]))
+    # 5. Yahoo info 自身 beta（估算）
+    try:
+        info = _yf_ticker(symbol).info or {}
+        b = _float_or_none(info.get("beta"))
+        if b is None:
+            raise ValueError("Yahoo info 无 beta：%s" % symbol)
+        return {"beta": b, "correlation": None, "n": None, "freq": freq,
+                "source": "Yahoo/yfinance info 自身 beta（回归样本不足，估算）",
+                "estimated": True, "basis": "estimated",
+                "as_of": as_of or datetime.date.today().isoformat()}
+    except Exception as exc:  # noqa: BLE001 - 接回退链
+        errors.append("info beta：%s" % repr(exc)[:200])
+    # 6. 行业 beta：同业 info beta 中位数（估算）
+    if peer_symbols:
+        try:
+            med, n = _industry_beta(peer_symbols)
+            return {"beta": med, "correlation": None, "n": None, "freq": freq,
+                    "source": "行业 beta（%d 只同业 info beta 中位数，估算）" % n,
+                    "estimated": True, "basis": "estimated", "peers_n": n,
+                    "as_of": as_of or datetime.date.today().isoformat()}
+        except Exception as exc:  # noqa: BLE001 - 接回退链
+            errors.append("行业 beta：%s" % repr(exc)[:200])
+    raise ValueError("beta 全部回退失败（%s）：%s" % (symbol, "; ".join(errors)))
 
 
 def fetch_year_end_prices(symbol, year_end_dates, timeout=60):

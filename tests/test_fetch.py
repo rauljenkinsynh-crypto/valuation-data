@@ -420,6 +420,394 @@ class TestChartRateLimit(unittest.TestCase):
         self.assertEqual(out["2022-01-30"]["trade_date"], "2022-01-28")
 
 
+def _bars(log_returns, step_days=7, start_price=100.0):
+    """按对数收益率序列造 (timestamp, 收盘价) 列表，供 _series/_yf_closes 桩用。
+
+    len(log_returns)+1 根 K 线，n = len(log_returns) 个收益点；股票与市场用
+    同一起点与步长时时间戳完全对齐，回归样本数即收益点数。
+    """
+    import math
+    start = datetime.datetime(2026, 9, 7, tzinfo=datetime.timezone.utc)
+    bars = []
+    p = start_price
+    for i in range(len(log_returns) + 1):
+        ts = (start + datetime.timedelta(days=step_days * i)).timestamp()
+        bars.append((ts, p))
+        if i < len(log_returns):
+            p = p * math.exp(log_returns[i])
+    return bars
+
+
+class _FakeInfoTicker:
+    """_yf_ticker 替身：只提供 info（beta 回退链第 4 档用）。"""
+
+    def __init__(self, info):
+        self._info = info
+
+    @property
+    def info(self):
+        return self._info
+
+
+class TestPriceBetaIsolation(unittest.TestCase):
+    """价格与 beta 彻底拆开（2026-11-28 run #6 教训）：run_price 里任一只票
+    beta 失败曾杀死整源，retry 整源重跑把 price 源烧到 34 分钟。修复后每只票
+    的价格单独 try/except、三个 beta 各自单独 try/except；beta 全失败也不
+    影响该只的价格落盘，更不杀整源。全部离线：桩 market.fetch_*。"""
+
+    def setUp(self):
+        self._orig = {}
+        for name in ("fetch_price", "fetch_beta", "fetch_year_end_prices"):
+            self._orig[name] = getattr(market_mod, name)
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        for name, fn in self._orig.items():
+            setattr(market_mod, name, fn)
+
+    def _canned_beta(self):
+        return {"beta": 2.0, "correlation": 0.5, "n": 261, "freq": "1wk",
+                "source": "test", "estimated": False, "basis": "measured"}
+
+    def test_beta_failure_does_not_kill_price_or_other_tickers(self):
+        # SPCX 三个 beta 全失败：该只价格照常落盘、beta 记 None + error；
+        # 其余票的 price 与 beta 不受影响；run_price 不抛错。
+        market_mod.fetch_price = lambda s, as_of=None, timeout=60: {
+            "price": 100.0, "date": "2026-11-27", "previous_close": 99.0,
+            "source": "test"}
+
+        def beta_spcx_fails(symbol, as_of=None, timeout=90, freq="1wk",
+                            rng="5y", peer_symbols=None):
+            if symbol == "SPCX":
+                raise RuntimeError("beta 回归样本不足：n=4")
+            return self._canned_beta()
+
+        market_mod.fetch_beta = beta_spcx_fails
+        market_mod.fetch_year_end_prices = lambda s, dates, timeout=60: {}
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            out = pipe.run_price()
+        self.assertEqual(out["SPCX"]["price"]["price"], 100.0)
+        for key in ("beta_weekly_5y", "beta_monthly_5y", "beta_weekly_2y"):
+            self.assertIsNone(out["SPCX"][key])
+            self.assertIn("beta 回归样本不足", out["SPCX"][key + "_error"])
+            self.assertIn("fetch_beta", out["SPCX"][key + "_error"])
+        for t in fetch_all_mod.TICKERS:
+            if t == "SPCX":
+                continue
+            self.assertEqual(out[t]["price"]["price"], 100.0)
+            self.assertEqual(out[t]["beta_weekly_5y"]["beta"], 2.0)
+
+    def test_price_failure_does_not_kill_other_tickers(self):
+        # XE 价格取不到：该只 price 记 None + error（写清 fetch_price），
+        # beta 照常取；其余票不受影响；run_price 不抛错。
+        def price_xe_fails(symbol, as_of=None, timeout=60):
+            if symbol == "XE":
+                raise RuntimeError("Yahoo chart 无日线数据：XE")
+            return {"price": 8.31, "date": "2026-11-27", "previous_close": 8.0,
+                    "source": "test"}
+
+        market_mod.fetch_price = price_xe_fails
+        market_mod.fetch_beta = lambda s, as_of=None, timeout=90, freq="1wk", \
+            rng="5y", peer_symbols=None: self._canned_beta()
+        market_mod.fetch_year_end_prices = lambda s, dates, timeout=60: {}
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            out = pipe.run_price()
+        self.assertIsNone(out["XE"]["price"])
+        self.assertIn("fetch_price", out["XE"]["price_error"])
+        self.assertIn("无日线数据", out["XE"]["price_error"])
+        self.assertEqual(out["XE"]["beta_weekly_5y"]["beta"], 2.0)
+        for t in fetch_all_mod.TICKERS:
+            if t == "XE":
+                continue
+            self.assertEqual(out[t]["price"]["price"], 8.31)
+
+
+class TestBetaFallbackChain(unittest.TestCase):
+    """beta 六档回退链（market.fetch_beta）：主口径 5 年周回归 → yfinance 周线
+    重取 → akshare 周线（同花顺开源，只补历史）→ 日频回归 → Yahoo info 自身
+    beta → 行业 beta；都取不到才抛单只错。每档的 source 写清实际口径，basis
+    标实测/回退/估算。全部离线：桩 _series / _yf_closes / _akshare_weekly_bars /
+    _yf_ticker / fetch_peer_info。"""
+
+    def setUp(self):
+        self._orig = {name: getattr(market_mod, name) for name in
+                      ("_series", "_yf_closes", "_yf_ticker", "fetch_peer_info",
+                       "_akshare_weekly_bars")}
+        self.addCleanup(self._restore)
+        # 默认桩：akshare 档无数据（各测试按需覆盖；避免真调 akshare 或依赖其安装）
+        market_mod._akshare_weekly_bars = self._akshare_no_data
+
+    @staticmethod
+    def _akshare_no_data(symbol, rng="5y", as_of=None):
+        raise ValueError("akshare 无历史数据（测试桩）：%s" % symbol)
+
+    def _restore(self):
+        for name, fn in self._orig.items():
+            setattr(market_mod, name, fn)
+
+    def _short_series(self, symbol, rng, freq, timeout=60):
+        # 5 个收益点 → n=5 < 10，回归必抛错（模拟 Yahoo 截断，如 SPCX n=4）
+        fx = load_fixture("weekly_returns.json")
+        rets = (fx["stock_log_returns"][:5] if symbol != "^GSPC"
+                else fx["market_log_returns"][:5])
+        return _bars(rets), "Yahoo chart v8"
+
+    def _long_yf(self, symbol, period, interval):
+        fx = load_fixture("weekly_returns.json")
+        rets = (fx["stock_log_returns"] if symbol != "^GSPC"
+                else fx["market_log_returns"])
+        return _bars(rets)
+
+    def _short_yf(self, symbol, period, interval):
+        fx = load_fixture("weekly_returns.json")
+        rets = (fx["stock_log_returns"][:5] if symbol != "^GSPC"
+                else fx["market_log_returns"][:5])
+        return _bars(rets)
+
+    def test_fallback_to_yfinance_weekly_when_chart_truncated(self):
+        # chart 周线截断（n=5）→ yfinance 同窗口周线取到更长序列（n=12），beta 2.0
+        market_mod._series = self._short_series
+        market_mod._yf_closes = self._long_yf
+        out = market_mod.fetch_beta("NVDA")
+        self.assertAlmostEqual(out["beta"], 2.0, places=9)
+        self.assertEqual(out["n"], 12)
+        self.assertEqual(out["freq"], "1wk")
+        self.assertFalse(out["estimated"])
+        self.assertEqual(out["basis"], "fallback_regression")
+        self.assertIn("yfinance", out["source"])
+
+    def test_fallback_to_akshare_weekly(self):
+        # Yahoo 两路都短（n=5）→ akshare 周线取到更长序列（n=12），beta 2.0
+        market_mod._series = self._short_series
+        market_mod._yf_closes = self._short_yf
+
+        def akshare_bars(symbol, rng="5y", as_of=None):
+            fx = load_fixture("weekly_returns.json")
+            rets = (fx["stock_log_returns"] if symbol != ".INX"
+                    else fx["market_log_returns"])
+            return _bars(rets), "akshare-test"
+
+        market_mod._akshare_weekly_bars = akshare_bars
+        out = market_mod.fetch_beta("SPCX")
+        self.assertAlmostEqual(out["beta"], 2.0, places=9)
+        self.assertEqual(out["n"], 12)
+        self.assertEqual(out["freq"], "1wk")
+        self.assertFalse(out["estimated"])
+        self.assertEqual(out["basis"], "fallback_regression")
+        self.assertIn("akshare", out["source"])
+
+    def test_akshare_truncates_xe_gap(self):
+        # XE 式断档：2016 年 3 根、断约 3400 天、2026 年 5 根 → 只剩 2026 段 5 根；
+        # 连续交易日不触发截断。
+        day = 86400
+        old_start = datetime.datetime(2016, 12, 28, tzinfo=datetime.timezone.utc).timestamp()
+        old = [(old_start + i * day, 10.0 + i) for i in range(3)]
+        new_start = datetime.datetime(2026, 4, 24, tzinfo=datetime.timezone.utc).timestamp()
+        new = [(new_start + i * day, 20.0 + i) for i in range(5)]
+        kept = market_mod._truncate_daily_gaps(old + new)
+        self.assertEqual(len(kept), 5)
+        self.assertEqual(kept[0][0], new_start)
+        self.assertEqual(len(market_mod._truncate_daily_gaps(new)), 5)
+
+    def test_weekly_synthesis_from_daily(self):
+        # 10 个连续交易日（两周，周一到周五）→ 2 根周线，时间戳为周一，收盘为周五收盘
+        start = datetime.datetime(2026, 11, 9, tzinfo=datetime.timezone.utc)  # 周一
+        daily = []
+        for i in range(10):
+            d = start + datetime.timedelta(days=i if i < 5 else i + 2)
+            daily.append((d.timestamp(), 100.0 + i))
+        weeks = market_mod._weekly_bars_from_daily(daily)
+        self.assertEqual(len(weeks), 2)
+        self.assertEqual(weeks[0][0], start.timestamp())
+        self.assertEqual(weeks[0][1], 104.0)  # 第一周周五收盘
+        self.assertEqual(weeks[1][0],
+                         (start + datetime.timedelta(days=7)).timestamp())
+        self.assertEqual(weeks[1][1], 109.0)  # 第二周周五收盘
+
+    def test_akshare_skipped_for_monthly(self):
+        # 月频调用不走 akshare 档（只在周频用）：_akshare_weekly_bars 被调即失败
+        market_mod._series = self._short_series
+        market_mod._yf_closes = self._short_yf
+
+        def boom(symbol, rng="5y", as_of=None):
+            raise AssertionError("akshare tier must be skipped for freq=1mo")
+
+        market_mod._akshare_weekly_bars = boom
+        market_mod._yf_ticker = lambda s: _FakeInfoTicker({"beta": 1.5})
+        out = market_mod.fetch_beta("NVDA", freq="1mo", rng="5y")
+        self.assertEqual(out["beta"], 1.5)
+        self.assertTrue(out["estimated"])
+
+    def test_fallback_to_daily_when_weekly_short(self):
+        # 周线两路都短（n=5）→ 日频回归取到 12 个点，freq 标 1d
+        def mixed_series(symbol, rng, freq, timeout=60):
+            fx = load_fixture("weekly_returns.json")
+            if freq == "1d":
+                rets = (fx["stock_log_returns"] if symbol != "^GSPC"
+                        else fx["market_log_returns"])
+                return _bars(rets, step_days=1), "Yahoo chart v8"
+            return self._short_series(symbol, rng, freq, timeout)
+
+        market_mod._series = mixed_series
+        market_mod._yf_closes = self._short_yf
+        out = market_mod.fetch_beta("NVDA")
+        self.assertAlmostEqual(out["beta"], 2.0, places=9)
+        self.assertEqual(out["n"], 12)
+        self.assertEqual(out["freq"], "1d")
+        self.assertFalse(out["estimated"])
+        self.assertEqual(out["basis"], "fallback_regression")
+        self.assertIn("日频", out["source"])
+
+    def test_fallback_to_info_beta(self):
+        # 回归三路都短 → Yahoo info 自身 beta，估算档
+        market_mod._series = self._short_series
+        market_mod._yf_closes = self._short_yf
+        market_mod._yf_ticker = lambda s: _FakeInfoTicker({"beta": 1.5})
+        out = market_mod.fetch_beta("NVDA")
+        self.assertEqual(out["beta"], 1.5)
+        self.assertIsNone(out["correlation"])
+        self.assertIsNone(out["n"])
+        self.assertTrue(out["estimated"])
+        self.assertEqual(out["basis"], "estimated")
+        self.assertIn("info", out["source"])
+
+    def test_fallback_to_industry_beta(self):
+        # info 也无 beta → 同业 info beta 中位数（1.0/2.0/3.0 → 2.0），估算档
+        market_mod._series = self._short_series
+        market_mod._yf_closes = self._short_yf
+        market_mod._yf_ticker = lambda s: _FakeInfoTicker({"beta": None})
+        market_mod.fetch_peer_info = lambda syms: {
+            "AMD": {"fetched": True, "beta": 1.0},
+            "AVGO": {"fetched": True, "beta": 2.0},
+            "TSM": {"fetched": True, "beta": 3.0},
+            "MU": {"fetched": False, "error": "no info"}}
+        out = market_mod.fetch_beta("NVDA", peer_symbols=("AMD", "AVGO", "TSM", "MU"))
+        self.assertEqual(out["beta"], 2.0)
+        self.assertEqual(out["peers_n"], 3)
+        self.assertTrue(out["estimated"])
+        self.assertEqual(out["basis"], "estimated")
+        self.assertIn("行业 beta", out["source"])
+
+    def test_all_fallbacks_fail_raises(self):
+        # 六档全空（无 info beta、无同业）：抛单只 ValueError，由 run_price 接住
+        market_mod._series = self._short_series
+        market_mod._yf_closes = self._short_yf
+        market_mod._yf_ticker = lambda s: _FakeInfoTicker({})
+        with self.assertRaises(ValueError) as ctx:
+            market_mod.fetch_beta("NVDA")
+        self.assertIn("全部回退失败", str(ctx.exception))
+
+
+class TestValuationsSkipsTickerWithoutPrice(unittest.TestCase):
+    """run_valuations 单只隔离：某只票拿不到现价且无上次好值时，跳过该只并记
+    error，不杀死其余票的估值（run #6 教训：SNDK 无现价杀死整源）。
+    全部离线：桩 _price_beta 与 compute_*，同业取数桩成空。"""
+
+    def test_skips_ticker_without_price_and_keeps_others(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fin = {"tickers": {t: {"annual": [], "quarterly": []}
+                               for t in fetch_all_mod.TICKERS}}
+            with open(os.path.join(tmp, "financials.json"), "w") as f:
+                json.dump(fin, f)
+            pipe = Pipeline(tmp)
+            orig_peer = market_mod.fetch_peer_info
+            market_mod.fetch_peer_info = lambda syms: {}
+            orig_compute = {name: getattr(val_mod, name) for name in
+                            ("compute_nvda", "compute_mu", "compute_sndk",
+                             "compute_intc", "compute_hood", "compute_spcx",
+                             "compute_xe")}
+            for name in orig_compute:
+                setattr(val_mod, name, lambda *a, **k: {"stub": True})
+            try:
+                def fake_price_beta(ticker):
+                    if ticker == "SNDK":
+                        raise ValueError(
+                            "SNDK 无现价：本次 price 源未取到且无上次 valuations.json 好值")
+                    return ({"price": {"price": 100.0, "date": "2026-11-27"},
+                             "beta_weekly_5y": {"beta": 2.0, "correlation": 0.5,
+                                                "n": 261, "freq": "1wk",
+                                                "estimated": False,
+                                                "basis": "measured"},
+                             "beta_monthly_5y": None, "beta_weekly_2y": None,
+                             "year_end_prices": None}, False)
+
+                pipe._price_beta = fake_price_beta
+                out = pipe.run_valuations()
+            finally:
+                market_mod.fetch_peer_info = orig_peer
+                for name, fn in orig_compute.items():
+                    setattr(val_mod, name, fn)
+            self.assertIn("error", out["tickers"]["SNDK"])
+            self.assertIn("SNDK", out["tickers"]["SNDK"]["error"])
+            for t in fetch_all_mod.TICKERS:
+                if t == "SNDK":
+                    continue
+                self.assertEqual(out["tickers"][t], {"stub": True})
+            with open(os.path.join(tmp, "valuations.json")) as f:
+                saved = json.load(f)
+            self.assertEqual(saved["tickers"]["SNDK"]["error"],
+                             out["tickers"]["SNDK"]["error"])
+
+
+class TestWaccEstimatedFlag(unittest.TestCase):
+    """WACC 估算标注：用回退/估算 beta 算出的 WACC 记 wacc_estimated=True；
+    实测 beta 算出的记 False。MU/SNDK 的月 beta 腿另记 wacc_month5_estimated /
+    wacc_month_estimated。输入复用试点复现的 fixture。"""
+
+    def _nvda_out(self, beta):
+        rf, erp = _rf_erp()
+        return val_mod.compute_nvda(
+            150.49, "2026-11-27", beta,
+            {"beta_monthly_5y": {"beta": 2.44}, "beta_weekly_2y": {"beta": 2.04},
+             "beta_yahoo": 2.247},
+            rf, erp, 3633882.0,
+            {"AMD": 24.11, "AVGO": 16.16, "TSM": 15.09, "MU": 3.16},
+            {"AMD": 61.90, "AVGO": 29.21, "MU": 6.37},
+            _nvda_fin(),
+            {d: {"price": p} for d, p in
+             {"2022-01-30": 21.85, "2023-01-29": 19.74, "2024-01-28": 61.44,
+              "2025-01-26": 146.84, "2026-01-25": 184.41}.items()},
+            trailing_eps=9.31)
+
+    def test_measured_beta_wacc_not_estimated(self):
+        beta = {"beta": 2.08, "correlation": 0.715, "n": 261, "freq": "1wk",
+                "source": "Yahoo chart v8", "estimated": False, "basis": "measured"}
+        self.assertFalse(self._nvda_out(beta)["wacc_estimated"])
+
+    def test_estimated_beta_marks_wacc(self):
+        beta = {"beta": 1.82, "correlation": None, "n": None, "freq": "1wk",
+                "source": "Yahoo/yfinance info 自身 beta（回归样本不足，估算）",
+                "estimated": True, "basis": "estimated"}
+        self.assertTrue(self._nvda_out(beta)["wacc_estimated"])
+
+    def test_monthly_beta_marks_only_month_leg(self):
+        rf, erp = _rf_erp()
+        peers = {
+            "Samsung": {"forward_pe": 2.31, "trail_pe": None, "ev_ebitda": 3.03, "pb": 2.80, "roe": 0.4158},
+            "Hynix": {"forward_pe": 2.06, "trail_pe": None, "ev_ebitda": 3.21, "pb": 6.46, "roe": 0.9254},
+            "WDC": {"forward_pe": 7.34, "trail_pe": 10.27, "ev_ebitda": 17.26, "pb": 11.69, "roe": 1.2960},
+            "STX": {"forward_pe": 7.92, "trail_pe": 26.73, "ev_ebitda": 20.18, "pb": 33.91, "roe": 2.5935},
+            "SNDK": {"forward_pe": 2.38, "trail_pe": 5.46, "ev_ebitda": 4.35, "pb": 5.42, "roe": 1.4117},
+            "MU": {"roe": 0.8826, "forward_pe": 3.16},
+        }
+        beta_w = {"beta": 2.02, "correlation": 0.588, "n": 260, "freq": "1wk",
+                  "estimated": False, "basis": "measured"}
+        beta_m = {"beta": 2.32, "correlation": 0.580, "n": 59, "freq": "1mo",
+                  "estimated": True, "basis": "estimated"}
+        out = val_mod.compute_mu(
+            646.95, "2026-11-27", beta_w, beta_m,
+            {"beta_weekly_2y": {"beta": 2.68}, "beta_yahoo": 2.398},
+            rf, erp, 734246.0, peers, _mu_fin(),
+            {d: {"price": p} for d, p in
+             {"2019-08-29": 44.67, "2020-09-03": 46.33, "2021-09-02": 73.99,
+              "2022-09-01": 57.31, "2023-08-31": 69.94, "2024-08-29": 95.57,
+              "2025-08-28": 122.00, "2026-09-03": 958.16}.items()})
+        self.assertFalse(out["wacc_estimated"])
+        self.assertTrue(out["wacc_month5_estimated"])
+
+
 class _FakeConsensusTicker:
     """fetch_consensus 测试用替身：info + recommendations + upgrades_downgrades。"""
 

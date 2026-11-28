@@ -79,6 +79,16 @@ def wacc(mktcap_m, debt_m, ke, tax_rate):
     return w_e * ke + w_d * cod_after_tax
 
 
+def _beta_estimated(beta):
+    """该 beta 是不是回退/估算口径（market.fetch_beta 的 estimated 标志）。
+
+    用回退/估算 beta 算出的 WACC 也要标估算：各 compute_* 在输出里记
+    wacc_estimated（MU/SNDK 的月 beta 腿另记 wacc_month5_estimated /
+    wacc_month_estimated）。beta 为 None 或无标志时按实测计（False）。
+    """
+    return bool(isinstance(beta, dict) and beta.get("estimated"))
+
+
 def _round2(v):
     return round(v, 2) if v is not None else None
 
@@ -235,6 +245,7 @@ def compute_nvda(price, price_date, beta, beta_meta, rf, erp, mktcap_m,
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume,
         "wacc_raw": wacc_raw, "wacc_blume": wacc_blume,
+        "wacc_estimated": _beta_estimated(beta),
         "market_cap_m": mktcap_m, "debt_m": debt,
         "net_cash": NVDA["net_cash"],
         "shares_diluted_m": NVDA["shares_diluted_m"],
@@ -472,6 +483,8 @@ def compute_mu(price, price_date, beta, beta_monthly, beta_meta, rf, erp, mktcap
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume, "ke_month5": ke_m5,
         "wacc_raw": wacc_raw, "wacc_blume": wacc_blume, "wacc_month5": wacc_m5,
+        "wacc_estimated": _beta_estimated(beta),
+        "wacc_month5_estimated": _beta_estimated(beta_monthly),
         "market_cap_m": mktcap_m, "debt_m": debt,
         "net_cash": MU["net_cash"],
         "shares_diluted_m": sh, "shares_outstanding_m": MU["shares_outstanding_m"],
@@ -679,6 +692,7 @@ def compute_intc(price, price_date, beta, beta_meta, rf, erp, mktcap_m,
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume,
         "wacc": wacc_v, "wacc_blume": wacc_blume,
+        "wacc_estimated": _beta_estimated(beta),
         "market_cap_m": mktcap_m, "debt_m": debt,
         "net_cash": INTC["net_cash"],
         "nci_total": INTC["nci_total"], "nci_scip_ims": INTC["nci_scip_ims"],
@@ -892,6 +906,7 @@ def compute_hood(price, price_date, beta, beta_meta, rf, erp, mktcap_m,
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume,
         "wacc_raw": wacc_raw, "wacc_blume": wacc_blume,
+        "wacc_estimated": _beta_estimated(beta),
         "market_cap_m": mktcap_m, "debt_m": debt,
         "net_cash": HOOD["net_cash"],
         "shares_diluted_m": HOOD["shares_diluted_m"],
@@ -1095,6 +1110,8 @@ def compute_sndk(price, price_date, beta, beta_monthly, beta_meta, rf, erp, mktc
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume, "ke_month": ke_m,
         "wacc_raw": wacc_raw, "wacc_blume": wacc_blume, "wacc_month": wacc_m,
+        "wacc_estimated": _beta_estimated(beta),
+        "wacc_month_estimated": _beta_estimated(beta_monthly),
         "market_cap_m": mktcap_m, "debt_m": debt,
         "net_cash": SNDK["net_cash"],
         "shares_diluted_m": sh, "shares_outstanding_m": SNDK["shares_outstanding_m"],
@@ -1291,6 +1308,7 @@ def compute_spcx(price, price_date, beta, beta_meta, rf, erp, mktcap_m,
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume,
         "wacc": wacc_v, "wacc_blume": wacc_blume,
+        "wacc_estimated": _beta_estimated(beta),
         "market_cap_m": mktcap_m, "debt_m": debt,
         "net_cash": SPCX["net_cash"],
         "nci_total": SPCX["nci_total"],
@@ -1470,6 +1488,7 @@ def compute_xe(price, price_date, beta, beta_meta, rf, erp, mktcap_m,
         "rf": rf, "erp": erp,
         "ke_raw": ke_raw, "ke_blume": ke_blume,
         "wacc": wacc_raw, "wacc_blume": wacc_blume,
+        "wacc_estimated": _beta_estimated(beta),
         "market_cap_m": mktcap_m, "lease_m": lease,
         "net_cash": XE["net_cash"],
         "shares_m": XE["shares_m"],

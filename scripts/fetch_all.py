@@ -79,6 +79,18 @@ SPCX_PEER_SYMBOLS = ("LUNR", "AVAV", "IRDM", "VSAT", "CRWV", "NBIS",
                      "MSFT", "GOOGL", "META")
 XE_PEER_SYMBOLS = ("CCJ", "LEU", "UUUU", "BWXT")
 
+# 行业 beta 回退档用的同业清单（market.fetch_beta 的 peer_symbols 参数）：
+# 每只票的同业代码与 valuations 同业取数口径一致（MU/SNDK 用代码值）。
+TICKER_PEER_SYMBOLS = {
+    "NVDA": NVDA_PEER_SYMBOLS,
+    "MU": tuple(MU_PEER_TICKERS.values()),
+    "INTC": INTC_PEER_SYMBOLS,
+    "HOOD": HOOD_PEER_SYMBOLS,
+    "SNDK": tuple(SNDK_PEER_TICKERS.values()),
+    "SPCX": SPCX_PEER_SYMBOLS,
+    "XE": XE_PEER_SYMBOLS,
+}
+
 
 def utcnow_iso():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -173,15 +185,36 @@ class Pipeline:
 
     # ---------------- 各源 ----------------
     def run_price(self):
-        """现价 + beta（5 年周/月、2 年周）+ 财年年末收盘价。"""
+        """现价 + beta：价格与 beta 彻底拆开，单只隔离。
+
+        每只票的价格单独 try/except 取，三个 beta 各自单独 try/except 取：
+        beta 全失败也不影响该只的价格落盘，更不杀整源（run #6 教训：任一只票
+        beta 失败即整源失败，retry 整源重跑又把 7 只票 × 4 次取数烧了 3 遍，
+        price 源烧了 34 分钟）。失败的调用记该只的 error 记录（写清哪个调用、
+        什么错），其余票照常产出。beta 本身另有五档回退链（见 market.fetch_beta），
+        五档都取不到该档才记 None。
+        """
         out = {}
         for t in TICKERS:
-            px = market_mod.fetch_price(t, as_of=self.as_of)
-            beta_w = market_mod.fetch_beta(t, as_of=self.as_of, freq="1wk", rng="5y")
-            beta_m = market_mod.fetch_beta(t, as_of=self.as_of, freq="1mo", rng="5y")
-            beta_2y = market_mod.fetch_beta(t, as_of=self.as_of, freq="1wk", rng="2y")
-            out[t] = {"price": px, "beta_weekly_5y": beta_w,
-                      "beta_monthly_5y": beta_m, "beta_weekly_2y": beta_2y}
+            rec = {}
+            try:
+                rec["price"] = market_mod.fetch_price(t, as_of=self.as_of)
+            except Exception as exc:  # noqa: BLE001 - 单只价格失败只记，不阻塞
+                rec["price"] = None
+                rec["price_error"] = "fetch_price：%s" % repr(exc)[:300]
+            for key, kwargs in (("beta_weekly_5y", {"freq": "1wk", "rng": "5y"}),
+                                ("beta_monthly_5y", {"freq": "1mo", "rng": "5y"}),
+                                ("beta_weekly_2y", {"freq": "1wk", "rng": "2y"})):
+                try:
+                    rec[key] = market_mod.fetch_beta(
+                        t, as_of=self.as_of,
+                        peer_symbols=TICKER_PEER_SYMBOLS.get(t), **kwargs)
+                except Exception as exc:  # noqa: BLE001 - 单只 beta 失败只记，不阻塞
+                    rec[key] = None
+                    rec[key + "_error"] = "fetch_beta(%s)：%s" % (
+                        ", ".join("%s=%s" % kv for kv in sorted(kwargs.items())),
+                        repr(exc)[:300])
+            out[t] = rec
         # 财年年末收盘价（NVDA/MU/HOOD 历史市盈率用；取不到的日期记 None）
         for t, dates in (("NVDA", sorted(NVDA["pe_hist_year_end_price"])),
                          ("MU", sorted(MU["pe_hist_year_end_price"])),
@@ -389,19 +422,57 @@ class Pipeline:
         return rf, erp
 
     def _price_beta(self, ticker):
-        """现价/beta：本次 price 源 → 上次 valuations.json（标 stale）。"""
-        if "price" in self.run:
-            p = self.run["price"][ticker]
-            return p, False
+        """现价/beta：本次 price 源 → 上次 valuations.json（标 stale）。
+
+        价格与 beta 分开回退：价格取到了、某档 beta 缺（None）时，只回退该档
+        beta 到上次好值，不丢价格；价格本身没取到且无上次好值时才抛错（由
+        run_valuations 的单只隔离接住，跳过该只、不杀其余票）。上次记录本身是
+        error 记录（无 price/beta）时同样视为无好值，抛错不编数。
+        """
         prev_val = (self.prev.get("valuations") or {}).get("tickers", {}).get(ticker)
-        if prev_val is None:
-            raise ValueError("%s 无现价：本次 price 源未跑且无上次 valuations.json" % ticker)
+        if "price" in self.run:
+            p = self.run["price"].get(ticker) or {}
+            price = p.get("price")
+            if price is None:
+                if prev_val is None or prev_val.get("price") is None:
+                    raise ValueError("%s 无现价：本次 price 源未取到且无上次 valuations.json 好值" % ticker)
+                price = {"price": prev_val["price"], "date": prev_val["price_date"],
+                         "previous_close": None,
+                         "source": "上一次 valuations.json（stale）"}
+                beta_w = prev_val.get("beta")
+                beta_m = prev_val.get("beta_monthly_5y") or (prev_val.get("beta_crosscheck") or {}).get("beta_monthly_5y")
+                beta_2y = (prev_val.get("beta_crosscheck") or {}).get("beta_weekly_2y")
+                return {"price": price, "beta_weekly_5y": beta_w, "beta_monthly_5y": beta_m,
+                        "beta_weekly_2y": beta_2y,
+                        "year_end_prices": None}, True
+            # 价格取到了：缺失的 beta 档逐档回退到上次好值（标 stale）
+            stale = False
+            prev_betas = {
+                "beta_weekly_5y": prev_val.get("beta") if prev_val else None,
+                "beta_monthly_5y": (prev_val.get("beta_monthly_5y")
+                    or (prev_val.get("beta_crosscheck") or {}).get("beta_monthly_5y")) if prev_val else None,
+                "beta_weekly_2y": ((prev_val.get("beta_crosscheck") or {}).get("beta_weekly_2y")) if prev_val else None,
+            }
+            betas = {}
+            for key in ("beta_weekly_5y", "beta_monthly_5y", "beta_weekly_2y"):
+                v = p.get(key)
+                if v is None and prev_betas[key] is not None:
+                    v = prev_betas[key]
+                    stale = True
+                betas[key] = v
+            return {"price": price,
+                    "beta_weekly_5y": betas["beta_weekly_5y"],
+                    "beta_monthly_5y": betas["beta_monthly_5y"],
+                    "beta_weekly_2y": betas["beta_weekly_2y"],
+                    "year_end_prices": p.get("year_end_prices")}, stale
+        if prev_val is None or prev_val.get("price") is None or prev_val.get("beta") is None:
+            raise ValueError("%s 无现价：本次 price 源未跑且无上次 valuations.json 好值" % ticker)
         price = {"price": prev_val["price"], "date": prev_val["price_date"],
                  "previous_close": None,
                  "source": "上一次 valuations.json（stale）"}
         beta_w = prev_val["beta"]
-        beta_m = prev_val.get("beta_monthly_5y") or prev_val.get("beta_crosscheck", {}).get("beta_monthly_5y")
-        beta_2y = prev_val.get("beta_crosscheck", {}).get("beta_weekly_2y")
+        beta_m = prev_val.get("beta_monthly_5y") or (prev_val.get("beta_crosscheck") or {}).get("beta_monthly_5y")
+        beta_2y = (prev_val.get("beta_crosscheck") or {}).get("beta_weekly_2y")
         return {"price": price, "beta_weekly_5y": beta_w, "beta_monthly_5y": beta_m,
                 "beta_weekly_2y": beta_2y,
                 "year_end_prices": None}, True
@@ -496,152 +567,183 @@ class Pipeline:
             stale_inputs.append("rf")
         if erp.get("stale"):
             stale_inputs.append("erp")
-
-        # NVDA
-        pb, pb_stale = self._price_beta("NVDA")
-        if pb_stale:
-            stale_inputs.append("NVDA price/beta")
-        mc, _mcsrc = self._market_cap_m("NVDA", pb["price"]["price"])
-        prev_nvda = (self.prev.get("valuations") or {}).get("tickers", {}).get("NVDA", {})
-        fwdpe, fwdpe_stale = self._peer_values(
-            NVDA_PEER_SYMBOLS, "forward_pe", NVDA["peers_fwdpe_last_good"],
-            prev_values=(prev_nvda.get("peers") or {}).get("forward_pe"))
-        evebitda, eveb_stale = self._peer_values(
-            NVDA_EVEB_PEER_SYMBOLS, "ev_ebitda", NVDA["peers_evebitda_last_good"],
-            prev_values=(prev_nvda.get("peers") or {}).get("ev_ebitda"))
-        if fwdpe_stale or eveb_stale:
-            stale_inputs.append("NVDA peers")
-        yep = (pb.get("year_end_prices") or
-               {d: {"price": p} for d, p in NVDA["pe_hist_year_end_price"].items()})
+        # 共识数据七只共用，提到块之前：NVDA 块失败也不让 cons 未定义拖垮其余块。
         cons = (self.run.get("consensus") or self.prev.get("consensus") or {}).get("tickers", {})
-        beta_meta = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                     "beta_weekly_2y": pb["beta_weekly_2y"],
-                     "beta_yahoo": (cons.get("NVDA") or {}).get("beta_yahoo")}
-        out["tickers"]["NVDA"] = val_mod.compute_nvda(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"], beta_meta,
-            rf, erp, mc, {k: v for k, v in fwdpe.items() if not k.endswith("__source")},
-            {k: v for k, v in evebitda.items() if not k.endswith("__source")},
-            financials["tickers"]["NVDA"], yep,
-            trailing_eps=(cons.get("NVDA") or {}).get("trailing_eps"))
-        out["valuation_date"] = pb["price"]["date"]
 
-        # MU
-        pb, pb_stale = self._price_beta("MU")
-        if pb_stale:
-            stale_inputs.append("MU price/beta")
-        mc, _mcsrc = self._market_cap_m("MU", pb["price"]["price"])
-        # MU 同业：live yfinance → 上一期好值（assumptions.py，2026-11-27）
-        mu_peers_live = self._mu_style_peers("MU")
-        yep_mu = (pb.get("year_end_prices") or
-                  {d: {"price": p} for d, p in MU["pe_hist_year_end_price"].items()})
-        beta_meta_mu = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                        "beta_weekly_2y": pb["beta_weekly_2y"],
-                        "beta_yahoo": (cons.get("MU") or {}).get("beta_yahoo")}
-        out["tickers"]["MU"] = val_mod.compute_mu(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
-            pb["beta_monthly_5y"], beta_meta_mu, rf, erp, mc,
-            mu_peers_live, financials["tickers"]["MU"], yep_mu)
-
-        # SNDK（与 MU 同构的周期路；同业取数复用 _mu_style_peers）
-        pb, pb_stale = self._price_beta("SNDK")
-        if pb_stale:
-            stale_inputs.append("SNDK price/beta")
-        mc, _mcsrc = self._market_cap_m("SNDK", pb["price"]["price"])
-        sndk_peers_live = self._mu_style_peers("SNDK")
-        yep_sndk = (pb.get("year_end_prices") or
-                    {d: {"price": p} for d, p in SNDK["pe_hist_year_end_price"].items()})
-        beta_meta_sndk = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                          "beta_weekly_2y": pb["beta_weekly_2y"],
-                          "beta_yahoo": (cons.get("SNDK") or {}).get("beta_yahoo")}
-        out["tickers"]["SNDK"] = val_mod.compute_sndk(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
-            pb["beta_monthly_5y"], beta_meta_sndk, rf, erp, mc,
-            sndk_peers_live, financials["tickers"]["SNDK"], yep_sndk)
-
-        # INTC
-        pb, pb_stale = self._price_beta("INTC")
-        if pb_stale:
-            stale_inputs.append("INTC price/beta")
-        mc, _mcsrc = self._market_cap_m("INTC", pb["price"]["price"])
-        gfs_live = {}
+        # 单只隔离：每只票的估值各自 try/except，某只无现价（且无上次好值）或
+        # 计算失败时只记该只 error，不杀死其余票（run #6 教训：SNDK 无现价杀死整源）。
         try:
-            gfs_live = market_mod.fetch_peer_info(["GFS"])
-        except Exception:
+            # NVDA
+            pb, pb_stale = self._price_beta("NVDA")
+            if pb_stale:
+                stale_inputs.append("NVDA price/beta")
+            mc, _mcsrc = self._market_cap_m("NVDA", pb["price"]["price"])
+            prev_nvda = (self.prev.get("valuations") or {}).get("tickers", {}).get("NVDA", {})
+            fwdpe, fwdpe_stale = self._peer_values(
+                NVDA_PEER_SYMBOLS, "forward_pe", NVDA["peers_fwdpe_last_good"],
+                prev_values=(prev_nvda.get("peers") or {}).get("forward_pe"))
+            evebitda, eveb_stale = self._peer_values(
+                NVDA_EVEB_PEER_SYMBOLS, "ev_ebitda", NVDA["peers_evebitda_last_good"],
+                prev_values=(prev_nvda.get("peers") or {}).get("ev_ebitda"))
+            if fwdpe_stale or eveb_stale:
+                stale_inputs.append("NVDA peers")
+            yep = (pb.get("year_end_prices") or
+                   {d: {"price": p} for d, p in NVDA["pe_hist_year_end_price"].items()})
+            beta_meta = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                         "beta_weekly_2y": pb["beta_weekly_2y"],
+                         "beta_yahoo": (cons.get("NVDA") or {}).get("beta_yahoo")}
+            out["tickers"]["NVDA"] = val_mod.compute_nvda(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"], beta_meta,
+                rf, erp, mc, {k: v for k, v in fwdpe.items() if not k.endswith("__source")},
+                {k: v for k, v in evebitda.items() if not k.endswith("__source")},
+                financials["tickers"]["NVDA"], yep,
+                trailing_eps=(cons.get("NVDA") or {}).get("trailing_eps"))
+            out["valuation_date"] = pb["price"]["date"]
+
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["NVDA"] = {"ticker": "NVDA",
+                                      "error": "NVDA 估值失败：%s" % repr(exc)[:300]}
+        try:
+            # MU
+            pb, pb_stale = self._price_beta("MU")
+            if pb_stale:
+                stale_inputs.append("MU price/beta")
+            mc, _mcsrc = self._market_cap_m("MU", pb["price"]["price"])
+            # MU 同业：live yfinance → 上一期好值（assumptions.py，2026-11-27）
+            mu_peers_live = self._mu_style_peers("MU")
+            yep_mu = (pb.get("year_end_prices") or
+                      {d: {"price": p} for d, p in MU["pe_hist_year_end_price"].items()})
+            beta_meta_mu = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                            "beta_weekly_2y": pb["beta_weekly_2y"],
+                            "beta_yahoo": (cons.get("MU") or {}).get("beta_yahoo")}
+            out["tickers"]["MU"] = val_mod.compute_mu(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+                pb["beta_monthly_5y"], beta_meta_mu, rf, erp, mc,
+                mu_peers_live, financials["tickers"]["MU"], yep_mu)
+
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["MU"] = {"ticker": "MU",
+                                      "error": "MU 估值失败：%s" % repr(exc)[:300]}
+        try:
+            # SNDK（与 MU 同构的周期路；同业取数复用 _mu_style_peers）
+            pb, pb_stale = self._price_beta("SNDK")
+            if pb_stale:
+                stale_inputs.append("SNDK price/beta")
+            mc, _mcsrc = self._market_cap_m("SNDK", pb["price"]["price"])
+            sndk_peers_live = self._mu_style_peers("SNDK")
+            yep_sndk = (pb.get("year_end_prices") or
+                        {d: {"price": p} for d, p in SNDK["pe_hist_year_end_price"].items()})
+            beta_meta_sndk = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                              "beta_weekly_2y": pb["beta_weekly_2y"],
+                              "beta_yahoo": (cons.get("SNDK") or {}).get("beta_yahoo")}
+            out["tickers"]["SNDK"] = val_mod.compute_sndk(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+                pb["beta_monthly_5y"], beta_meta_sndk, rf, erp, mc,
+                sndk_peers_live, financials["tickers"]["SNDK"], yep_sndk)
+
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["SNDK"] = {"ticker": "SNDK",
+                                      "error": "SNDK 估值失败：%s" % repr(exc)[:300]}
+        try:
+            # INTC
+            pb, pb_stale = self._price_beta("INTC")
+            if pb_stale:
+                stale_inputs.append("INTC price/beta")
+            mc, _mcsrc = self._market_cap_m("INTC", pb["price"]["price"])
             gfs_live = {}
-        gfs_evs = (gfs_live.get("GFS") or {}).get("ev_sales")
-        if gfs_evs is None:
-            gfs_evs = INTC["sotp"]["gfs_evs_last_good"]
-            stale_inputs.append("INTC GFS EV/Sales（上一期好值）")
-        beta_meta_intc = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                          "beta_weekly_2y": pb["beta_weekly_2y"],
-                          "beta_yahoo": (cons.get("INTC") or {}).get("beta_yahoo")}
-        out["tickers"]["INTC"] = val_mod.compute_intc(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
-            beta_meta_intc, rf, erp, mc, gfs_evs, financials["tickers"]["INTC"])
+            try:
+                gfs_live = market_mod.fetch_peer_info(["GFS"])
+            except Exception:
+                gfs_live = {}
+            gfs_evs = (gfs_live.get("GFS") or {}).get("ev_sales")
+            if gfs_evs is None:
+                gfs_evs = INTC["sotp"]["gfs_evs_last_good"]
+                stale_inputs.append("INTC GFS EV/Sales（上一期好值）")
+            beta_meta_intc = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                              "beta_weekly_2y": pb["beta_weekly_2y"],
+                              "beta_yahoo": (cons.get("INTC") or {}).get("beta_yahoo")}
+            out["tickers"]["INTC"] = val_mod.compute_intc(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+                beta_meta_intc, rf, erp, mc, gfs_evs, financials["tickers"]["INTC"])
 
-        # HOOD
-        pb, pb_stale = self._price_beta("HOOD")
-        if pb_stale:
-            stale_inputs.append("HOOD price/beta")
-        mc, _mcsrc = self._market_cap_m("HOOD", pb["price"]["price"])
-        prev_hood = (self.prev.get("valuations") or {}).get("tickers", {}).get("HOOD", {})
-        fwdpe_h, fwdpe_h_stale = self._peer_values(
-            HOOD_PEER_SYMBOLS, "forward_pe", HOOD["peers_fwdpe_last_good"],
-            prev_values=(prev_hood.get("peers") or {}).get("forward_pe"))
-        if fwdpe_h_stale:
-            stale_inputs.append("HOOD peers")
-        yep_h = (pb.get("year_end_prices") or
-                 {d: {"price": p} for d, p in HOOD["pe_hist_year_end_price"].items()})
-        beta_meta_hood = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                          "beta_weekly_2y": pb["beta_weekly_2y"],
-                          "beta_yahoo": (cons.get("HOOD") or {}).get("beta_yahoo")}
-        out["tickers"]["HOOD"] = val_mod.compute_hood(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
-            beta_meta_hood, rf, erp, mc,
-            {k: v for k, v in fwdpe_h.items() if not k.endswith("__source")},
-            financials["tickers"]["HOOD"], yep_h,
-            trailing_eps=(cons.get("HOOD") or {}).get("trailing_eps"))
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["INTC"] = {"ticker": "INTC",
+                                      "error": "INTC 估值失败：%s" % repr(exc)[:300]}
+        try:
+            # HOOD
+            pb, pb_stale = self._price_beta("HOOD")
+            if pb_stale:
+                stale_inputs.append("HOOD price/beta")
+            mc, _mcsrc = self._market_cap_m("HOOD", pb["price"]["price"])
+            prev_hood = (self.prev.get("valuations") or {}).get("tickers", {}).get("HOOD", {})
+            fwdpe_h, fwdpe_h_stale = self._peer_values(
+                HOOD_PEER_SYMBOLS, "forward_pe", HOOD["peers_fwdpe_last_good"],
+                prev_values=(prev_hood.get("peers") or {}).get("forward_pe"))
+            if fwdpe_h_stale:
+                stale_inputs.append("HOOD peers")
+            yep_h = (pb.get("year_end_prices") or
+                     {d: {"price": p} for d, p in HOOD["pe_hist_year_end_price"].items()})
+            beta_meta_hood = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                              "beta_weekly_2y": pb["beta_weekly_2y"],
+                              "beta_yahoo": (cons.get("HOOD") or {}).get("beta_yahoo")}
+            out["tickers"]["HOOD"] = val_mod.compute_hood(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+                beta_meta_hood, rf, erp, mc,
+                {k: v for k, v in fwdpe_h.items() if not k.endswith("__source")},
+                financials["tickers"]["HOOD"], yep_h,
+                trailing_eps=(cons.get("HOOD") or {}).get("trailing_eps"))
 
-        # SPCX（SOTP 倍数取自 assumptions.py 的试点锚定值；同业 EV/Sales 只作交叉核对）
-        pb, pb_stale = self._price_beta("SPCX")
-        if pb_stale:
-            stale_inputs.append("SPCX price/beta")
-        mc, _mcsrc = self._market_cap_m("SPCX", pb["price"]["price"])
-        prev_spcx = (self.prev.get("valuations") or {}).get("tickers", {}).get("SPCX", {})
-        evs_s, evs_s_stale = self._peer_values(
-            SPCX_PEER_SYMBOLS, "ev_sales", SPCX["peers_evs_last_good"],
-            prev_values=(prev_spcx.get("peers_ev_sales") or {}))
-        if evs_s_stale:
-            stale_inputs.append("SPCX peers")
-        beta_meta_spcx = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                          "beta_weekly_2y": pb["beta_weekly_2y"],
-                          "beta_yahoo": (cons.get("SPCX") or {}).get("beta_yahoo")}
-        out["tickers"]["SPCX"] = val_mod.compute_spcx(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
-            beta_meta_spcx, rf, erp, mc,
-            {k: v for k, v in evs_s.items() if not k.endswith("__source")},
-            financials["tickers"].get("SPCX"))
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["HOOD"] = {"ticker": "HOOD",
+                                      "error": "HOOD 估值失败：%s" % repr(exc)[:300]}
+        try:
+            # SPCX（SOTP 倍数取自 assumptions.py 的试点锚定值；同业 EV/Sales 只作交叉核对）
+            pb, pb_stale = self._price_beta("SPCX")
+            if pb_stale:
+                stale_inputs.append("SPCX price/beta")
+            mc, _mcsrc = self._market_cap_m("SPCX", pb["price"]["price"])
+            prev_spcx = (self.prev.get("valuations") or {}).get("tickers", {}).get("SPCX", {})
+            evs_s, evs_s_stale = self._peer_values(
+                SPCX_PEER_SYMBOLS, "ev_sales", SPCX["peers_evs_last_good"],
+                prev_values=(prev_spcx.get("peers_ev_sales") or {}))
+            if evs_s_stale:
+                stale_inputs.append("SPCX peers")
+            beta_meta_spcx = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                              "beta_weekly_2y": pb["beta_weekly_2y"],
+                              "beta_yahoo": (cons.get("SPCX") or {}).get("beta_yahoo")}
+            out["tickers"]["SPCX"] = val_mod.compute_spcx(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+                beta_meta_spcx, rf, erp, mc,
+                {k: v for k, v in evs_s.items() if not k.endswith("__source")},
+                financials["tickers"].get("SPCX"))
 
-        # XE（EV/Sales 交叉主法；SOTP 不适用；DCF 只当情景）
-        pb, pb_stale = self._price_beta("XE")
-        if pb_stale:
-            stale_inputs.append("XE price/beta")
-        mc, _mcsrc = self._market_cap_m("XE", pb["price"]["price"])
-        prev_xe = (self.prev.get("valuations") or {}).get("tickers", {}).get("XE", {})
-        evs_x, evs_x_stale = self._peer_values(
-            XE_PEER_SYMBOLS, "ev_sales", XE["peers_evs_last_good"],
-            prev_values=(prev_xe.get("ev_sales") or {}).get("peers"))
-        if evs_x_stale:
-            stale_inputs.append("XE peers")
-        beta_meta_xe = {"beta_monthly_5y": pb["beta_monthly_5y"],
-                        "beta_weekly_2y": pb["beta_weekly_2y"],
-                        "beta_yahoo": (cons.get("XE") or {}).get("beta_yahoo")}
-        out["tickers"]["XE"] = val_mod.compute_xe(
-            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
-            beta_meta_xe, rf, erp, mc,
-            {k: v for k, v in evs_x.items() if not k.endswith("__source")},
-            financials["tickers"].get("XE"))
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["SPCX"] = {"ticker": "SPCX",
+                                      "error": "SPCX 估值失败：%s" % repr(exc)[:300]}
+        try:
+            # XE（EV/Sales 交叉主法；SOTP 不适用；DCF 只当情景）
+            pb, pb_stale = self._price_beta("XE")
+            if pb_stale:
+                stale_inputs.append("XE price/beta")
+            mc, _mcsrc = self._market_cap_m("XE", pb["price"]["price"])
+            prev_xe = (self.prev.get("valuations") or {}).get("tickers", {}).get("XE", {})
+            evs_x, evs_x_stale = self._peer_values(
+                XE_PEER_SYMBOLS, "ev_sales", XE["peers_evs_last_good"],
+                prev_values=(prev_xe.get("ev_sales") or {}).get("peers"))
+            if evs_x_stale:
+                stale_inputs.append("XE peers")
+            beta_meta_xe = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                            "beta_weekly_2y": pb["beta_weekly_2y"],
+                            "beta_yahoo": (cons.get("XE") or {}).get("beta_yahoo")}
+            out["tickers"]["XE"] = val_mod.compute_xe(
+                pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+                beta_meta_xe, rf, erp, mc,
+                {k: v for k, v in evs_x.items() if not k.endswith("__source")},
+                financials["tickers"].get("XE"))
 
+        except Exception as exc:  # noqa: BLE001 - 单只估值失败只记，不阻塞其他只
+            out["tickers"]["XE"] = {"ticker": "XE",
+                                      "error": "XE 估值失败：%s" % repr(exc)[:300]}
         out["stale_inputs"] = sorted(set(stale_inputs))
         write_json_atomic(self._out("valuations.json"), out)
         self.run["valuations"] = out
