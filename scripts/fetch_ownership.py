@@ -320,7 +320,7 @@ def _fetch_institutional_holdings(companies, tickers):
     return out
 
 
-def fetch_ownership(tickers=("NVDA", "MU", "INTC")):
+def fetch_ownership(tickers=("NVDA", "MU", "INTC", "HOOD", "SNDK", "SPCX", "XE")):
     """取多只股票的内部人交易与机构持仓。
 
     返回 {"NVDA": {...}, ...}；单只失败不阻塞其他只，失败的那只返回
@@ -373,7 +373,7 @@ if __name__ == "__main__":
     import json
     import sys
 
-    tickers = tuple(sys.argv[1:]) if len(sys.argv) > 1 else ("NVDA", "MU", "INTC")
+    tickers = tuple(sys.argv[1:]) if len(sys.argv) > 1 else ("NVDA", "MU", "INTC", "HOOD", "SNDK", "SPCX", "XE")
     print(json.dumps(fetch_ownership(tickers), ensure_ascii=False, indent=2))
 
 # 管线调用点名：fetch_all.py 调 mod.fetch(...)，与本模块主函数同义。

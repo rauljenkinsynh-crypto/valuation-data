@@ -16,8 +16,9 @@
 """
 
 # ---------------- 通用 ----------------
-TICKERS = ("NVDA", "MU", "INTC")
-CIK = {"NVDA": "0001045810", "MU": "0000723125", "INTC": "0000050863"}
+TICKERS = ("NVDA", "MU", "INTC", "HOOD", "SNDK", "SPCX", "XE")
+CIK = {"NVDA": "0001045810", "MU": "0000723125", "INTC": "0000050863",
+       "HOOD": "0001783879", "SNDK": "0002023554", "SPCX": "0001181412", "XE": "0002088896"}
 VALUATION_DATE = "2026-11-27"  # 试点估值日；三只试点报告的共同口径日
 
 # 无风险利率与 ERP 的上一期好值（live 源失败时的 fallback，不编新数）
@@ -35,7 +36,8 @@ BLUME_A, BLUME_B = 0.67, 0.33  # Blume 调整：beta_adj = 0.67 * beta + 0.33
 # 30% 分歧规则（用户已定，一个字不改）：
 # DCF 口径与倍数口径差超 30%（以较小值为基数）只给区间、不给单点。
 DIVERGENCE_THRESHOLD = 0.30
-CONFIDENCE = {"NVDA": "低至中等", "MU": "低", "INTC": "低"}
+CONFIDENCE = {"NVDA": "低至中等", "MU": "低", "INTC": "低",
+              "HOOD": "低至中等", "SNDK": "低", "SPCX": "低", "XE": "极低"}
 
 # ---------------- NVDA（标准路 DCF） ----------------
 # 财务基准年 FY2027E（截至 2027 年 1 月）：9M 实际 + Q4 指引中值。
@@ -182,6 +184,211 @@ INTC = {
     "peers_evs_last_good": {"QCOM": 4.64, "GFS": 2.87, "MU": 5.21, "AMD": 15.18, "AVGO": 17.13, "NVDA": 9.86},
     "peers_fwdpe_last_good": {"AMD": 24.11, "AVGO": 16.16, "TSM": 15.09, "QCOM": 14.72,
                               "GFS": 14.55, "MU": 3.16, "NVDA": 9.06},
+}
+
+# ---------------- HOOD（标准路 DCF） ----------------
+# 来源：hood-pilot-20261128.md / hood-pilot-20261128.json（试点，2026-11-28）。
+# 口径警告（试点报告 §1.1/§1.5/§1.6，代码里同样写清）：
+# - 毛利与营业利润标签在 companyfacts 里不存在：毛利记 null；营业利润 = 总净营收 −
+#   营业费用总额（推算值，2023–2025 年税前利润逐年勾稽验证通过）。
+# - OCF 口径自由现金流对券商不可用（FY2024 净利润 +1,411 但 OCF 为 −157，客户余额摆动）：
+#   DCF 一律用 NOPAT − 再投资（收入/资本比 4.0），OCF 数只列示、不代入模型。
+# - 净现金只计公司现金，不计隔离的客户现金及证券 13,443 百万美元（2026-09-30）。
+HOOD = {
+    "tax_rate": 0.20,  # 9M 2026 实际有效税率 20.1%；FY2025 实际 10.7% 受税收优惠扭曲，不用
+    "sales_capital_ratio": 4.0,  # 收入/资本比：FY2024–FY2025 两年实测 29.0%/24.4%，合计 26.3% → 取 4.0 倍
+    # 基准年 FY2026E（截至 2026 年 12 月）：9M 实际 + Q4 估算（HOOD 不发布营收指引，Q4 为估算值，
+    # 已标注；Q4E 营收 = Q3 营收 1,424 × 季节因子 1.0071 = 1,434，Q4E 营业利润率取 9M 实际 44.0%）。
+    "fy26e": {"revenue": 5233.06, "operating_income": 2300.40,
+              "nopat": 1840.32, "fcf": 1650.30},  # 单位：百万美元
+    "discount_years_first": 1.10,  # FY2027 截至 2027-12-31，距估值日 1.10 年，此后每年 +1
+    "shares_diluted_m": 911.0,  # Q3 2026 稀释加权平均股数（2026-09-30），百万股
+    "shares_outstanding_m": 901.0,  # 2026-09-30 发行股数（A 类 + B 类），百万股
+    # 净现金（2026-09-30，Q3 2026 10-Q）：现金 5,829 − 长期借款 2,660（2026 年新发可转债）= 3,169。
+    # 隔离的客户现金及证券 13,443 百万美元是客户资金，明确排除；经营租赁负债 217 百万美元未计入债务。
+    "net_cash": {"cash": 5829.0, "debt": 2660.0, "total": 3169.0,
+                 "as_of": "2026-09-30",
+                 "source": "HOOD Q3 2026 10-Q（登记号 0001783879-26-000167，2026-10-28 提交）"},
+    "dividend_annual": 0.0,  # 未派息（yfinance dividendRate 为 null）
+    "nopat_to_net_factor": 1.05,  # FY2027E 净利润 ≈ NOPAT × 1.05（FY2025 实际 1.01、TTM 实际 1.07）
+    "scenarios": {  # (FY2027 增速，FY2028 增速，正常化营业利润率，WACC 口径）
+        "optimistic": {"g1": 0.35, "g2": 0.25, "margin_norm": 0.45, "wacc": "blume"},
+        "base": {"g1": 0.20, "g2": 0.15, "margin_norm": 0.40, "wacc": "raw"},
+        "pessimistic": {"g1": 0.05, "g2": 0.05, "margin_norm": 0.30, "wacc": "raw"},
+    },
+    # 目标价权重：历史腿不可信（可用年末市盈率只有 2 个观测值，且 FY2025 的 55.2 倍本身就是
+    # 高增长预期下的高倍数，乘以 FY2027E 每股收益等于对同一份增长预期数两次钱），权重归零后
+    # DCF 与倍数两路各 50%（与 NVDA 重算报告同一处理）。
+    "target_weights": {"dcf": 0.5, "multiple": 0.5},
+    # 同业前瞻市盈率上一期好值（yfinance，2026-11-27/28 抓取；live 优先取，取不到用此值并标 stale）
+    "peers_fwdpe_last_good": {"SCHW": 12.06, "IBKR": 23.58, "COIN": 42.02,
+                              "SOFI": 14.86, "MS": 12.53, "GS": 10.93},
+    # 自身 5 年年末 trailing 市盈率的财年年末收盘价（Yahoo chart 复权价，试点报告 §6.3；
+    # 2022/2023 年末为当年最后一个交易日 12-30/12-29）
+    "pe_hist_year_end_price": {"2021-12-31": 17.76, "2022-12-31": 8.14, "2023-12-31": 12.74,
+                               "2024-12-31": 37.26, "2025-12-31": 113.10},
+    # 8-K 口径复核触发点：净现金快照与 FY2026E 的 Q4 估算来源 10-Q（Q3 2026）的提交日。
+    "review_trigger_latest_10q_filing_date": "2026-10-28",
+}
+
+# ---------------- SNDK（周期路：正常化 EPS × PE 主法，DCF 辅助） ----------------
+# 来源：sndk-pilot-20261128.md / sndk-pilot-20261128.json（试点，2026-11-28）。
+# 口径要点：历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；
+# 分拆完成 2025-02-21（自西部数据）；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径。
+SNDK = {
+    "tax_norm": 0.15,  # 正常化税率：FY2026 实际 12.2%，Q1 FY2027 实际 13.1%，取 15% 偏保守，与 MU 一致
+    "shares_diluted_m": 1240.0,  # FY2026 稀释加权平均股数，拆股后（10-K 拆股前 155 百万股 ×8），百万股
+    "shares_outstanding_m": 1171.4,  # dei 流通股 2026-08-07，拆股后（拆股前 146.419001 百万股 ×8）
+    # 净现金（FY2026 末，2026-07-03，10-K 原文）：现金 4,762 + 有价权益证券 1,777 − 债务 0 = 6,539。
+    # 有价权益证券按账面全额计入，偏乐观（该批股份有 3 年锁定期，变现受限）；剔除则 DCF 基础价值低约 1.44 美元/股。
+    "net_cash": {"cash": 4762.0, "marketable_equity_securities": 1777.0, "debt": 0.0,
+                 "total": 6539.0, "as_of": "2026-07-03",
+                 "source": "SNDK FY2026 10-K（登记号 0001628280-26-057406，2026-08-17 提交）"},
+    "dividend_annual": 0.0,  # 未派息（yfinance dividendRate 为 null）
+    "pe_target": 12.0, "pe_low": 10.0, "pe_high": 14.0,
+    # 目标 PE 取 12 倍（与 MU 相同）：介于同业 trailing 中值 9.58 倍与自身唯一可用年末 PE 23.66 倍之间，向同业中值靠。
+    # 同业前瞻市盈率中位数 3.16 倍是峰值盈利下的倍数，不可直接乘正常化 EPS（会把周期数两次），只作峰值证据。
+    "dcf": {"discount_years_first": 0.60,  # FY2027 末距估值日 0.60 年，此后每年 +1
+            "scenarios": {  # (FCF0 口径，FY2027 增速，FY2028 增速，WACC 口径）
+                # 注意：SNDK 的周期中值 FCF 为负（−297.5），若按 MU 字面公式套用，“悲观”档会高于“基础”档；
+                # 三档公式不变、按值重排：乐观 824 / 基础 573 / 悲观 −297.5（试点报告 §5.3）。
+                "optimistic": {"fcf0": "mean_rate_x_mean_rev", "g1": 0.12, "g2": 0.09, "wacc": "blume"},
+                "base": {"fcf0": "mean_rate_x_median_rev", "g1": 0.08, "g2": 0.06, "wacc": "raw"},
+                "pessimistic": {"fcf0": "median_fcf", "g1": 0.03, "g2": 0.025, "wacc": "month"},
+            }},
+    # 同业上一期好值（yfinance，2026-11-27/28；三星/海力士为 KRW 计价，PE 为当地口径）
+    "peers_last_good": {
+        "Samsung": {"ticker": "005930.KS", "fwdPE": 2.31, "trailPE": None, "ev_ebitda": 3.03, "pb": 2.80, "roe": 0.4158},
+        "Hynix": {"ticker": "000660.KS", "fwdPE": 2.06, "trailPE": None, "ev_ebitda": 3.21, "pb": 6.46, "roe": 0.9254},
+        "WDC": {"ticker": "WDC", "fwdPE": 7.34, "trailPE": 9.58, "ev_ebitda": 17.26, "pb": 11.69, "roe": 1.2960},
+        "STX": {"ticker": "STX", "fwdPE": 7.80, "trailPE": 26.73, "ev_ebitda": 20.18, "pb": 33.91, "roe": 2.5935},
+        "MU": {"ticker": "MU", "fwdPE": 3.16, "trailPE": 8.09, "ev_ebitda": 6.37, "pb": 5.29, "roe": 0.8826},
+    },
+    # 周期均值口径（与 MU 相同的方法）：四年算术均值（FY2023–FY2026），不是加总口径；
+    # 加总口径营业利润率 22.9% 基本等于把 FY2026 峰值年份的权重直接外推，故不用。
+    # 正常化 EPS = 周期均值营业利润率 × 周期中值营收 × (1 − 15%) ÷ 稀释股数。
+    # 周期只有 4 年（不是 MU 的 5 年），7 年交叉核对无数据、记 null，不编数。
+    # FY2025 营业亏损含商誉减值 1,830 百万美元（10-K 利润表与现金流量表均列示）；
+    # 剔除后 FY2025 营业利润为 +453 百万美元、营业利润率 +6.2%，只作乐观交叉核对（主法用报表口径，与 MU 方法一致）。
+    "goodwill_impairment_fy2025": 1830.0,
+    "cycle_years": 4, "cycle_years_7": None,
+    # 自身财年年末收盘价（Yahoo chart 复权价，拆股后口径，试点报告 §7.2）
+    "pe_hist_year_end_price": {"2025-06-27": 5.89, "2026-07-02": 218.12},
+    # 周期中值折旧摊销（FY2023–FY2026 D&A 中值 193.5，用于正常化 EBITDA 的 EV/EBITDA 交叉检验）：
+    # 取自 DepreciationAndAmortization 标签值（448/224/163/149）；按铁律，管线口径的 canonical D&A
+    #（DepreciationDepletionAndAmortization 标签）在 SNDK 的 companyfacts 里不存在，记 null，此处只用于交叉检验。
+    "da_median_last_good": 193.5,
+    "review_trigger_latest_10k_filing_date": "2026-08-17",  # 净现金快照来源 10-K 的提交日
+    "spinoff_date": "2025-02-21",  # 自西部数据分拆独立上市
+    "split": {"ratio": "8:1", "date": "2026-11-20"},  # 拆股后口径：每股收益 ÷8，股数 ×8
+}
+
+# ---------------- SPCX（亏损路：SOTP 主法，DCF 只当情景） ----------------
+# 来源：spcx-pilot-20261128.md / spcx-pilot-20261128.json（试点，2026-11-28）。
+# 身份已核实：CIK 0001181412 = SPACE EXPLORATION TECHNOLOGIES CORP，Nasdaq SPCX（SEC submissions 接口，2026-11-28）。
+# 结构性限制：至今无 10-K（首份 10-K 为 FY2026，2027 年初提交）；年报数取自 S-1（2026-05-20 提交）F 页审计报表。
+SPCX = {
+    "tax_rate": 0.21,  # 美国法定税率；实际有效税率因亏损与估值备抵失真，不用
+    "shares_m": 13581.063709,  # 流通股：Class A 8,246,541,218 + Class B 5,334,522,491（Q3 10-Q 封面，截至 2026-10-15），百万股
+    # 注意：Yahoo 的 sharesOutstanding 字段只显示 Class A 的 8,246,541,218 股，市值口径用的却是全股数——
+    # 用 Yahoo 市值时无此问题，用其股数字段时会少算 39.3% 的股数，记为取数陷阱。
+    # 净现金（2026-09-30，Q3 10-Q）：现金 51,294 + 有价证券 38,561 − 债务与融资租赁 38,844（短期 2,698 + 长期 36,146）。
+    "net_cash": {"cash": 51294.0, "marketable_securities": 38561.0, "debt": 38844.0,
+                 "total": 51011.0, "as_of": "2026-09-30",
+                 "source": "SPCX Q3 2026 10-Q（登记号 0001628280-26-066880，2026-10-22 提交）"},
+    "nci_total": 0.0,  # 无非控制权益；优先股已全部转为普通股（2026-09-30 为 0）
+    "dividend_annual": 0.0,  # 无分红（yfinance dividendYield 0.0，dividendRate null）
+    # 分部数据（TTM 至 2026-09-30，单位：百万美元）。只写从 S-1/10-Q 分部披露直接取到的数。
+    # TTM = FY2025 − 2025 年前 9 个月 + 2026 年前 9 个月；分部营业利润之和等于合并营业利润，无公司未分配行。
+    # 分部数不在 companyfacts 里；新 10-K/10-Q 提交时须人工复核（见 review_trigger_*）。
+    "segments_ttm": {
+        "Space": {"revenue": 4157.0, "operating_income": -1687.0},
+        "Connectivity": {"revenue": 16024.0, "operating_income": 6487.0},
+        "SI": {"revenue": 11862.0, "operating_income": -5468.0},
+    },
+    "segments_as_of": "2026-09-30",
+    "segments_source": "S-1 分部附注 + Q3 2026 10-Q Note 18（重述后口径；SI 即原 xAI 业务，含 Grok、Cursor、X 平台与算力基础设施）",
+    "review_trigger_latest_10q_filing_date": "2026-10-22",  # 分部 TTM 与净现金来源 10-Q 的提交日
+    "ttm_revenue": 32043.0,  # TTM 合并收入（截至 2026-09-30）；与 Yahoo totalRevenue 32,043 百万美元一致
+    # SOTP 倍数（试点报告 §5.2，yfinance，2026-11-28 抓取，价格为 2026-11-27 收盘）：
+    # Space 锚定 LUNR 3.76 / AVAV 2.56（RKLB 31.38 倍为登月式定价，不作锚）；
+    # Connectivity 锚定 IRDM 7.49（唯一盈利的卫星运营商可比），VSAT 3.06 为下限（ASTS 68.80 / GSAT 40.71 为投机倍数，不作锚）；
+    # SI 锚定 CRWV 8.75（最接近的新云厂商），五家 EV/Sales 中位数 8.75。
+    "sotp": {
+        "multiples": {
+            "Space": {"optimistic": 5.0, "base": 3.5, "pessimistic": 2.5},
+            "Connectivity": {"optimistic": 10.0, "base": 7.5, "pessimistic": 5.0},
+            "SI": {"optimistic": 12.0, "base": 9.0, "pessimistic": 6.0},
+        },
+        "evs_floor_multiple": 5.0,  # 合并 EV/Sales 地板：低于 SOTP 混合倍数 7.54 倍，高于 Space 基础倍数 3.5 倍
+    },
+    # 目标价权重：试点只定义了区间结论（SOTP 与地板口径差 38.5% > 30%，只给区间、不给单点），未定义加权权重；
+    # 若未来两口径收敛至 30% 以内，暂按 INTC 亏损路先例（SOTP 70% + EV/Sales 地板 30%）加权，届时须人工复核权重。
+    "target_weights": {"sotp": 0.70, "evs_floor": 0.30},
+    "tangible_book_value": 121991.0,  # 有形账面价值（2026-09-30）：股东权益 176,768 − 商誉 48,423 − 无形资产 6,354
+    "equity": 176768.0,
+    # DCF 基准年直接用 TTM（截至 2026-09-30）：公司未发布任何 Q4 2026 指引，不编 FY2026E。
+    "dcf": {"discount_years_first": 1.09,
+            "da_first_year": 12000.0, "da_growth": 0.05,  # 折旧摊销 FY2027 为 12,000，之后每年 +5%
+            "wc_pct_revenue_increase": 0.005,  # 营运资本变动为收入增量的 0.5%
+            "scenarios": {
+                "optimistic": {"g1": 0.60, "g2": 0.45, "margin_norm": 0.25, "wacc": "blume",
+                               "capex_pct": [0.50, 0.45, 0.40, 0.35, 0.30, 0.28, 0.26, 0.25, 0.24, 0.23]},
+                "base": {"g1": 0.45, "g2": 0.35, "margin_norm": 0.18, "wacc": "raw",
+                         "capex_pct": [0.55, 0.50, 0.45, 0.40, 0.35, 0.32, 0.30, 0.28, 0.26, 0.25]},
+                "pessimistic": {"g1": 0.20, "g2": 0.12, "margin_norm": 0.08, "wacc": "raw",
+                                "capex_pct": [0.65, 0.60, 0.55, 0.50, 0.45, 0.42, 0.40, 0.38, 0.36, 0.35]},
+            }},
+    # 同业 EV/Sales 上一期好值（yfinance，2026-11-27/28；live 优先取，取不到用此值并标 stale；只作 SOTP 交叉核对，不驱动倍数）
+    "peers_evs_last_good": {"LUNR": 3.76, "AVAV": 2.56, "IRDM": 7.49, "VSAT": 3.06,
+                            "CRWV": 8.75, "NBIS": 15.93, "MSFT": 10.77, "GOOGL": 6.97, "META": 6.79},
+}
+
+# ---------------- XE（亏损路变体：EV/Sales 交叉主法，SOTP 不适用，DCF 只当情景） ----------------
+# 来源：xe-pilot-20261128.md / xe-pilot-20261128.json（试点，2026-11-28）。
+# 口径要点：2026-04-24 上市，至今无 10-K（首份 10-K 为 FY2026，2027 年初提交）；
+# 年报数取自 424B4 招股书（2026-04-27 提交）内 XERC 审计报表；单一经营分部（Q3 10-Q 附注原文），SOTP 不适用。
+XE = {
+    "tax_rate_profit": 0.21,  # 盈利年份按美国法定税率 21%
+    "tax_rate_loss": 0.0,  # 亏损年份无应税所得、估值备抵，税率 0%
+    "shares_m": 406.206066,  # 流通股合计：Class A 297.495177 + Class B 108.710889（Q3 10-Q 封面，截至 2026-11-09），百万股
+    # 口径陷阱（试点报告 §1/§2.3/§6.2）：Yahoo 的 sharesOutstanding 字段只含 Class A（287.459M，且滞后于封面的
+    # 297.495M），不可直接用；Yahoo 市值 ÷ 现价 = 406.37M 股，与封面合计一致，市值口径已含 A+B 两类股份。
+    # Yahoo 的 totalRevenue 175.439M 只含服务收入、不含政府补助收入 25.288M；本管线 EV/Sales 用总收入 200.727M 为主口径。
+    # 净现金（2026-09-30，Q3 10-Q）：现金及投资 1,805.515 − 经营租赁负债 27.360 = 1,778.155。
+    # 租赁负债合计用 2026-03-31 companyfacts 总值 27.360M（2026-09-30 合计值未在已查摘要中单独披露）。
+    # 权益桥不扣减 NCI 552.559M：市值已含 A+B 全部股份，再扣 NCI 等于把同一批权益算两次。
+    "net_cash": {"cash_and_investments": 1805.515, "lease": 27.36, "debt": 0.0,
+                 "total": 1778.155, "as_of": "2026-09-30",
+                 "source": "XE Q3 2026 10-Q（登记号 0001193125-26-456659，2026-11-12 提交）"},
+    "dividend_annual": 0.0,  # 未派息、无分红政策，且处于累计亏损状态
+    # 基准年 FY2026E（截至 2026 年 12 月）：9M 实际 + Q4 估算（公司无指引，Q4 为假设值，已标注：
+    # 收入 70.0、营业亏损 −110.0、OCF −60.0、毛资本开支 40.0，均按 Q3 实际节奏延续）。
+    "fy26e": {"revenue": 234.364, "operating_income": -389.742, "op_margin": -1.6624},
+    "ttm_revenue": 200.727,  # TTM 总收入（截至 2026-09-30；服务收入 175.439 + 政府补助收入 25.288）
+    "ttm_revenue_services": 175.439,  # TTM 服务收入（Yahoo totalRevenue 口径，备忘）
+    "discount_years_first": 1.08,  # FY2027 末距估值日 1.08 年，此后每年 +1
+    "shares_class_a_m": 297.495177, "shares_class_b_m": 108.710889,
+    "tangible_book_value": 1485.344,  # 有形账面价值（2026-09-30）：归属权益；资产负债表无商誉/无形资产单独列示，故等于归属权益
+    # 现金跑道（算术，不含未来融资；2026 年前 9 个月烧钱 = 经营现金流出 215.778 + 扣除 DOE 报销后的净资本开支 98.075）：
+    # 现金加短期投资 1,558.402M 支撑约 44.7 个月，全部现金及投资支撑约 51.8 个月；管理层称亏损与负现金流可能继续扩大，跑道只作算术参考。
+    "burn_9m": 313.853, "burn_monthly": 34.87,
+    "cash_plus_short_term_investments": 1558.402,
+    "dcf": {"da_pct_revenue": 0.02,  # 折旧摊销占收入比（FY2025 实际 1.27%，2026 年前 9 个月实际 1.15%）
+            "wc_pct_revenue_increase": 0.10,  # 营运资本变动为收入增量的 10%（合同资产占比高）
+            "scenarios": {  # (FY2027 增速，FY2028 增速，正常化营业利润率，WACC 口径，资本开支占收入比 FY2027→FY2036）
+                "optimistic": {"g1": 0.40, "g2": 0.30, "margin_norm": 0.25, "wacc": "blume",
+                               "capex_pct": (0.70, 0.20)},
+                "base": {"g1": 0.25, "g2": 0.20, "margin_norm": 0.10, "wacc": "raw",
+                         "capex_pct": (0.90, 0.25)},
+                "pessimistic": {"g1": 0.10, "g2": 0.05, "margin_norm": -0.10, "wacc": "raw",
+                                "capex_pct": (1.10, 0.40)},
+            }},
+    # 同业 EV/Sales 上一期好值（yfinance，2026-11-27/28；live 优先取，取不到用此值并标 stale）。
+    # 同类 SMR 开发商 OKLO 512.66 / SMR 165.75 倍分母接近零（收入仅 3.07M/2.73M 美元），NNE 的 EV 为负——
+    # 三家只列示、不参与中位数；中位数取自四家有真实收入的核燃料/核能公司（CCJ/LEU/UUUU/BWXT）。
+    "peers_evs_last_good": {"CCJ": 8.05, "LEU": 1.55, "UUUU": 11.47, "BWXT": 3.37},
+    "review_trigger_latest_10q_filing_date": "2026-11-12",  # 股数与净现金来源 10-Q 的提交日
 }
 
 # ---------------- companyfacts 取不到的现金数补丁 ----------------

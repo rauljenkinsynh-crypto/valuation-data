@@ -777,6 +777,29 @@ def _intc_fin():
     return {"ticker": "INTC", "annual": rows, "quarterly": q}
 
 
+def _hood_fin():
+    # 取自 hood_model.py 的 hist（营业利润 = 营收 − 营业费用；毛利标签缺失，记 None）
+    rows = [
+        _row("2021-12-31", 1815, None, -1641, -3687, -885, 83, 6253, 0, 492.38, eq=7293),
+        _row("2022-12-31", 1358, None, -1011, -1028, -852, 57, 6339, 0, 878.63, eq=6956),
+        _row("2023-12-31", 1865, None, -536, -541, 1181, 21, 4835, 0, 890.86, eq=6696),
+        _row("2024-12-31", 2951, None, 1054, 1411, -157, 50, 4332, 0, 906.17, eq=7972),
+        _row("2025-12-31", 4473, None, 2094, 1883, 1638, 54, 4261, 0, 918.78, eq=9151),
+    ]
+    return {"ticker": "HOOD", "annual": rows, "quarterly": []}
+
+
+def _sndk_fin():
+    # 取自 sndk 试点 JSON hist（拆股后口径股数：FY2023–FY2025 为 145×8=1160，FY2026 为 155×8=1240）
+    rows = [
+        _row("2023-06-30", 6086, 430, -2035, -2143, -713, 219, None, None, 1160, eq=11439, da=448),
+        _row("2024-06-28", 6663, 1072, -468, -672, -309, 166, 328, 0, 1160, eq=11082, da=224),
+        _row("2025-06-27", 7355, 2212, -1377, -1641, 84, 204, 1481, 1849, 1160, eq=9216, da=163),
+        _row("2026-07-03", 20248, 14472, 12389, 11433, 11671, 177, 4762, 0, 1240, eq=15736, da=149),
+    ]
+    return {"ticker": "SNDK", "annual": rows, "quarterly": []}
+
+
 def _rf_erp():
     return ({"value": 0.0485, "date": "2026-11-25", "source": "FRED DGS10", "stale": False},
             {"value": 0.0441, "date": "2026-11-01", "source": "Damodaran home.htm", "stale": False})
@@ -874,6 +897,137 @@ class TestPilotReproduce(unittest.TestCase):
         self.assertAlmostEqual(out["reverse_sotp"]["implied_ifs_success_prob"], 1.372, delta=0.005)
         self.assertIsNone(out["target_price"]["range"])
         self.assertEqual(out["confidence"], "低")
+
+    def test_hood(self):
+        rf, erp = _rf_erp()
+        out = val_mod.compute_hood(
+            67.92, "2026-11-27",
+            {"beta": 2.174, "correlation": 0.715, "n": 261, "freq": "1wk"},
+            {"beta_monthly_5y": {"beta": 2.578}, "beta_weekly_2y": {"beta": 2.896},
+             "beta_yahoo": 2.528},
+            rf, erp, 61161.0,
+            {"SCHW": 12.06, "IBKR": 23.58, "COIN": 42.02, "SOFI": 14.86,
+             "MS": 12.53, "GS": 10.93},
+            _hood_fin(),
+            {d: {"price": p} for d, p in
+             {"2021-12-31": 17.76, "2022-12-31": 8.14, "2023-12-31": 12.74,
+              "2024-12-31": 37.26, "2025-12-31": 113.10}.items()},
+            trailing_eps=1984 / 911)
+        self.assertAlmostEqual(out["scenarios"]["base"]["ps"], 28.41, delta=0.02)
+        self.assertAlmostEqual(out["scenarios"]["optimistic"]["ps"], 52.31, delta=0.02)
+        self.assertAlmostEqual(out["scenarios"]["pessimistic"]["ps"], 16.67, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["dcf"], 32.51, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["multiple"], 34.23, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["single"], 33.37, delta=0.02)
+        self.assertIsNone(out["target_price"]["range"])
+        self.assertAlmostEqual(out["target_price"]["divergence_pct"], 0.0529, delta=0.001)
+        self.assertAlmostEqual(out["pe_history"]["median"], 39.56, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["hist_crosscheck"], 98.87, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["eps_fy27e"], 2.50, delta=0.02)
+        self.assertAlmostEqual(out["wacc_raw"], 0.14019, delta=0.0005)
+        self.assertAlmostEqual(out["reverse_dcf"]["g5_revenue"], 0.3435, delta=0.002)
+        self.assertIsNone(out["reverse_dcf"]["g27_only"])
+        self.assertAlmostEqual(out["reverse_dcf"]["fcf5_cagr_at_solution"], 0.2887, delta=0.002)
+        self.assertEqual(out["confidence"], "低至中等")
+
+    def test_sndk(self):
+        rf, erp = _rf_erp()
+        peers = {
+            "Samsung": {"forward_pe": 2.31, "trail_pe": None, "ev_ebitda": 3.03, "pb": 2.80, "roe": 0.4158},
+            "Hynix": {"forward_pe": 2.06, "trail_pe": None, "ev_ebitda": 3.21, "pb": 6.46, "roe": 0.9254},
+            "WDC": {"forward_pe": 7.34, "trail_pe": 9.58, "ev_ebitda": 17.26, "pb": 11.69, "roe": 1.2960},
+            "STX": {"forward_pe": 7.80, "trail_pe": 26.73, "ev_ebitda": 20.18, "pb": 33.91, "roe": 2.5935},
+            "MU": {"forward_pe": 3.16, "trail_pe": 8.09, "ev_ebitda": 6.37, "pb": 5.29, "roe": 0.8826},
+            "SNDK": {"roe": 1.4117, "forward_pe": 2.38},
+        }
+        out = val_mod.compute_sndk(
+            85.36, "2026-11-27",
+            {"beta": 2.64, "correlation": 0.433, "n": 93, "freq": "1wk"},
+            {"beta": 5.28, "correlation": None, "n": 21, "freq": "1mo"},
+            {"beta_monthly_5y": {"beta": 5.28}, "beta_weekly_2y": {"beta": 2.93},
+             "beta_yahoo": None},
+            rf, erp, 97166.0, peers, _sndk_fin(),
+            {d: {"price": p} for d, p in
+             {"2025-06-27": 5.89, "2026-07-02": 218.12}.items()})
+        self.assertAlmostEqual(out["normalized_eps"]["base"], 0.02, delta=0.005)
+        self.assertAlmostEqual(out["multiple"]["base"], 0.29, delta=0.02)
+        self.assertAlmostEqual(out["multiple"]["optimistic"], 4.52, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["base"]["ps"], 9.27, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["optimistic"]["ps"], 12.96, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["pessimistic"]["ps"], 4.22, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["dcf"], 10.79, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["multiple"], 0.34, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["hist"], 0.66, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evebitda_crosscheck"], 7.51, delta=0.05)
+        self.assertIsNone(out["target_price"]["single"])
+        self.assertEqual(out["target_price"]["range"], [0.34, 10.79])
+        self.assertAlmostEqual(out["target_price"]["divergence_pct"], 30.74, delta=0.05)
+        self.assertAlmostEqual(out["pb_roe_regression"]["coef"][0], -2.1619, delta=0.001)
+        self.assertAlmostEqual(out["pb_roe_regression"]["coef"][1], 9.9119, delta=0.001)
+        self.assertAlmostEqual(out["pb_roe_regression"]["value_norm"], -19.04, delta=0.05)
+        self.assertAlmostEqual(out["reverse_dcf"]["fcf0_implied"], 11491.0, delta=50.0)
+        self.assertAlmostEqual(out["reverse_dcf"]["eps_implied"], 7.11, delta=0.02)
+        self.assertEqual(out["confidence"], "低")
+
+    def test_spcx(self):
+        rf, erp = _rf_erp()
+        out = val_mod.compute_spcx(
+            133.59, "2026-11-27",
+            {"beta": 1.8203, "correlation": 0.5096, "n": 24, "freq": "1wk"},
+            # 上市仅 24 周，月贝塔/2 年周贝塔无独立样本（与 5 年窗口同为这 24 周），记 None
+            {"beta_monthly_5y": None, "beta_weekly_2y": None,
+             "beta_yahoo": None},
+            rf, erp, 1814294.3,
+            {"LUNR": 3.76, "AVAV": 2.56, "IRDM": 7.49, "VSAT": 3.06, "CRWV": 8.75,
+             "NBIS": 15.93, "MSFT": 10.77, "GOOGL": 6.97, "META": 6.79},
+            None)
+        self.assertAlmostEqual(out["sotp"]["base"]["ps"], 21.54, delta=0.02)
+        self.assertAlmostEqual(out["sotp"]["optimistic"]["ps"], 27.57, delta=0.02)
+        self.assertAlmostEqual(out["sotp"]["pessimistic"]["ps"], 15.66, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["base"]["ps"], 3.79, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["optimistic"]["ps"], 14.35, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["pessimistic"]["ps"], 1.00, delta=0.02)
+        self.assertAlmostEqual(out["floors"]["ev_sales"]["ps"], 15.55, delta=0.02)
+        self.assertAlmostEqual(out["floors"]["tangible_book"]["ps"], 8.98, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["sotp"], 24.31, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evs_floor"], 17.56, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["pb_floor"], 10.14, delta=0.02)
+        self.assertIsNone(out["target_price"]["single"])
+        self.assertEqual(out["target_price"]["range"], [17.56, 24.31])
+        self.assertAlmostEqual(out["target_price"]["divergence_pct"], 0.3848, delta=0.001)
+        self.assertAlmostEqual(out["reverse_sotp"]["implied_blended_ev_sales"], 55.03, delta=0.05)
+        self.assertAlmostEqual(out["reverse_sotp"]["implied_si_ev_sales"], 137.29, delta=0.05)
+        self.assertAlmostEqual(out["reverse_sotp"]["implied_connectivity_ev_sales"], 102.47, delta=0.05)
+        self.assertAlmostEqual(out["reverse_dcf"]["g5_revenue"], 1.269, delta=0.005)
+        self.assertAlmostEqual(out["reverse_dcf"]["normalized_margin"], 2.341, delta=0.005)
+        self.assertEqual(out["confidence"], "低")
+
+    def test_xe(self):
+        rf, erp = _rf_erp()
+        out = val_mod.compute_xe(
+            8.31, "2026-11-27",
+            {"beta": 2.7559, "correlation": 0.553, "n": 31, "freq": "1wk"},
+            # 上市仅 31 周，月贝塔/2 年周贝塔无独立样本，记 None
+            {"beta_monthly_5y": None, "beta_weekly_2y": None,
+             "beta_yahoo": None},
+            rf, erp, 3375.572,
+            {"CCJ": 8.05, "LEU": 1.55, "UUUU": 11.47, "BWXT": 3.37},
+            None)
+        self.assertAlmostEqual(out["ev_sales"]["scenarios"]["base"]["ps"], 7.20, delta=0.02)
+        self.assertAlmostEqual(out["ev_sales"]["scenarios"]["optimistic"]["ps"], 10.05, delta=0.02)
+        self.assertAlmostEqual(out["ev_sales"]["scenarios"]["pessimistic"]["ps"], 5.14, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["base"]["ps"], -2.94, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["optimistic"]["ps"], -3.77, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["pessimistic"]["ps"], -1.68, delta=0.02)
+        self.assertAlmostEqual(out["floors"]["tangible_book"]["ps"], 3.66, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evs"]["base"], 8.42, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evs"]["optimistic"], 11.75, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evs"]["pessimistic"], 6.02, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["dcf"]["base"], -3.44, delta=0.02)
+        self.assertIsNone(out["target_price"]["single"])
+        self.assertEqual(out["target_price"]["range"], [6.02, 11.75])
+        self.assertIsNone(out["target_price"]["divergence_pct"])
+        self.assertEqual(out["confidence"], "极低")
 
 
 if __name__ == "__main__":

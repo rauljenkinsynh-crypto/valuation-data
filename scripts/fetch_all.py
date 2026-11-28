@@ -7,7 +7,7 @@
   edgar                 -> data/financials.json + data/filings.json（companyfacts + submissions）
   fred                  -> data/rates.json 里的 fred（免 key CSV 优先，API 备选）
   damodaran             -> data/rates.json 里的 damodaran（每月更新，home.htm）
-  valuations            -> data/valuations.json（三只模型重算）
+  valuations            -> data/valuations.json（七只模型重算）
   financials_edgartools -> data/financials_edgartools.json（另一路交付的模块，见下）
   ownership             -> data/ownership.json（另一路交付的模块，见下）
 
@@ -56,8 +56,8 @@ import sec_edgar as edgar_mod
 import market as market_mod
 import rates as rates_mod
 import valuations as val_mod
-from assumptions import (CIK, ERP_LAST_GOOD, INTC, MU, NVDA, RF_LAST_GOOD,
-                         TICKERS)
+from assumptions import (CIK, ERP_LAST_GOOD, HOOD, INTC, MU, NVDA, RF_LAST_GOOD,
+                         SNDK, SPCX, TICKERS, XE)
 
 ALL_SOURCES = ("price", "consensus", "edgar", "fred", "damodaran",
                "valuations", "financials_edgartools", "ownership")
@@ -71,6 +71,13 @@ MU_PEER_NAMES = ("Samsung", "Hynix", "WDC", "STX", "SNDK")
 MU_PEER_TICKERS = {"Samsung": "005930.KS", "Hynix": "000660.KS", "WDC": "WDC",
                    "STX": "STX", "SNDK": "SNDK"}
 INTC_PEER_SYMBOLS = ("QCOM", "GFS", "MU", "AMD", "AVGO", "NVDA")
+HOOD_PEER_SYMBOLS = ("SCHW", "IBKR", "COIN", "SOFI", "MS", "GS")
+SNDK_PEER_NAMES = ("Samsung", "Hynix", "WDC", "STX", "MU")
+SNDK_PEER_TICKERS = {"Samsung": "005930.KS", "Hynix": "000660.KS", "WDC": "WDC",
+                     "STX": "STX", "MU": "MU"}
+SPCX_PEER_SYMBOLS = ("LUNR", "AVAV", "IRDM", "VSAT", "CRWV", "NBIS",
+                     "MSFT", "GOOGL", "META")
+XE_PEER_SYMBOLS = ("CCJ", "LEU", "UUUU", "BWXT")
 
 
 def utcnow_iso():
@@ -163,9 +170,10 @@ class Pipeline:
             beta_2y = market_mod.fetch_beta(t, as_of=self.as_of, freq="1wk", rng="2y")
             out[t] = {"price": px, "beta_weekly_5y": beta_w,
                       "beta_monthly_5y": beta_m, "beta_weekly_2y": beta_2y}
-        # 财年年末收盘价（NVDA/MU 历史市盈率用；取不到的日期记 None）
+        # 财年年末收盘价（NVDA/MU/HOOD 历史市盈率用；取不到的日期记 None）
         for t, dates in (("NVDA", sorted(NVDA["pe_hist_year_end_price"])),
-                         ("MU", sorted(MU["pe_hist_year_end_price"]))):
+                         ("MU", sorted(MU["pe_hist_year_end_price"])),
+                         ("HOOD", sorted(HOOD["pe_hist_year_end_price"]))):
             try:
                 out[t]["year_end_prices"] = market_mod.fetch_year_end_prices(t, dates)
             except Exception as exc:  # noqa: BLE001 - 年末价失败只记，不阻塞现价
@@ -217,6 +225,14 @@ class Pipeline:
              "INTC 分部数据（CCPG/DCAI/IFS，TTM 至 2026-09-26）须用新 10-Q 复核"),
             ("INTC", "latest_10k", INTC["review_trigger_latest_10k_filing_date"],
              "INTC 分部数据（FY2025）须用新 10-K 复核"),
+            ("HOOD", "latest_10q", HOOD["review_trigger_latest_10q_filing_date"],
+             "HOOD 的净现金快照（2026-09-30，3,169 百万美元）与 FY2026E 的 Q4 估算须用新 10-Q 复核"),
+            ("SNDK", "latest_10k", SNDK["review_trigger_latest_10k_filing_date"],
+             "SNDK 的净现金快照（FY2026 末 6,539 百万美元）与周期均值须用新 10-K 复核"),
+            ("SPCX", "latest_10q", SPCX["review_trigger_latest_10q_filing_date"],
+             "SPCX 分部数据与净现金（TTM 至 2026-09-30）须用新 10-Q 复核；首份 10-K（FY2026）提交后年报数改用 10-K"),
+            ("XE", "latest_10q", XE["review_trigger_latest_10q_filing_date"],
+             "XE 的股数（A+B 合计）与净现金（2026-09-30）须用新 10-Q 复核；首份 10-K（FY2026）提交后年报数改用 10-K"),
         ]
         for ticker, key, trigger_date, msg in checks:
             got = (filings["tickers"].get(ticker) or {}).get(key) or {}
@@ -325,7 +341,11 @@ class Pipeline:
 
     # ---------------- valuations 输入拼装 ----------------
     def _last_good_rf_erp(self):
-        """Rf/ERP：本次 rates → 上次 rates.json → 上次 valuations.json → assumptions  pinned 值。"""
+        """Rf/ERP：本次 rates → 上次 rates.json → 上次 valuations.json → assumptions pinned 值。
+
+        上次 valuations.json 的 fallback 从任一只票的记录里取（Rf/ERP 是全管线共用的数，
+        每只票的记录里存的都是同一份值），不写死某一只票。
+        """
         rates = self.run.get("rates") or (self.prev.get("rates") or {})
         prev_val = (self.prev.get("valuations") or {}).get("tickers", {})
         rf = erp = None
@@ -333,21 +353,27 @@ class Pipeline:
         if rates.get("fred"):
             rf = {"value": rates["fred"]["value"], "date": rates["fred"]["date"],
                   "source": rates["fred"]["source"], "stale": False}
-        elif prev_val.get("NVDA", {}).get("rf"):
-            rf = dict(prev_val["NVDA"]["rf"])
-            rf["stale"] = True
         else:
-            rf = {"value": RF_LAST_GOOD["value"], "date": RF_LAST_GOOD["as_of"],
-                  "source": RF_LAST_GOOD["source"], "stale": True, "fallback": "pinned"}
+            for t in TICKERS:
+                if prev_val.get(t, {}).get("rf"):
+                    rf = dict(prev_val[t]["rf"])
+                    rf["stale"] = True
+                    break
+            if rf is None:
+                rf = {"value": RF_LAST_GOOD["value"], "date": RF_LAST_GOOD["as_of"],
+                      "source": RF_LAST_GOOD["source"], "stale": True, "fallback": "pinned"}
         if rates.get("damodaran"):
             erp = {"value": rates["damodaran"]["value"], "date": rates["damodaran"]["date"],
                    "source": rates["damodaran"]["source"], "stale": False}
-        elif prev_val.get("NVDA", {}).get("erp"):
-            erp = dict(prev_val["NVDA"]["erp"])
-            erp["stale"] = True
         else:
-            erp = {"value": ERP_LAST_GOOD["value"], "date": ERP_LAST_GOOD["as_of"],
-                   "source": ERP_LAST_GOOD["source"], "stale": True, "fallback": "pinned"}
+            for t in TICKERS:
+                if prev_val.get(t, {}).get("erp"):
+                    erp = dict(prev_val[t]["erp"])
+                    erp["stale"] = True
+                    break
+            if erp is None:
+                erp = {"value": ERP_LAST_GOOD["value"], "date": ERP_LAST_GOOD["as_of"],
+                       "source": ERP_LAST_GOOD["source"], "stale": True, "fallback": "pinned"}
         return rf, erp
 
     def _price_beta(self, ticker):
@@ -374,7 +400,9 @@ class Pipeline:
         mc = tick.get("market_cap_usd")
         if mc:
             return mc / 1e6, "Yahoo/yfinance marketCap"
-        shares_out = {"NVDA": 24100.0, "MU": 1131.4, "INTC": 5315.0}[ticker]
+        shares_out = {"NVDA": 24100.0, "MU": 1131.4, "INTC": 5315.0,
+                      "HOOD": 901.0, "SNDK": 1171.4, "SPCX": 13581.06,
+                      "XE": 406.206}[ticker]
         return price * shares_out, "现价 × 流通股（yfinance marketCap 取不到时的后备）"
 
     def _peer_values(self, symbols, field, last_good, prev_values=None):
@@ -404,6 +432,43 @@ class Pipeline:
             out[sym + "__source"] = src
         return out, stale_any
 
+    def _mu_style_peers(self, ticker):
+        """MU/SNDK 共用的同业取数：{name: {forward_pe, trail_pe, ev_ebitda, pb, roe, fetched}}。
+
+        live yfinance → assumptions 上一期好值（标 stale_*），仍取不到记 None，不编数；
+        交叉同业行（MU 的表里有 SNDK 行，SNDK 的表里有 MU 行）只取 live 值。
+        """
+        if ticker == "MU":
+            names, tickers_map, assump, self_sym, self_roe = (
+                MU_PEER_NAMES, MU_PEER_TICKERS, MU, "SNDK", 0.8826)
+        else:
+            names, tickers_map, assump, self_sym, self_roe = (
+                SNDK_PEER_NAMES, SNDK_PEER_TICKERS, SNDK, "MU", None)
+        peers_live = {}
+        try:
+            raw = market_mod.fetch_peer_info(
+                [tickers_map[n] for n in names] + [ticker])
+        except Exception:
+            raw = {}
+        for name in names:
+            lg = assump["peers_last_good"][name]
+            r = raw.get(tickers_map[name]) or {}
+            cur = {}
+            for field, lg_key in (("forward_pe", "fwdPE"), ("trail_pe", "trailPE"),
+                                  ("ev_ebitda", "ev_ebitda"), ("pb", "pb"), ("roe", "roe")):
+                v = r.get(field)
+                if v is None and lg.get(lg_key) is not None:
+                    v = lg[lg_key]
+                    cur["stale_" + field] = True
+                cur[field] = v
+            cur["fetched"] = bool(r.get("fetched"))
+            peers_live[name] = cur
+        self_roe_live = (raw.get(ticker) or {}).get("roe")
+        peers_live[ticker] = {
+            "roe": self_roe_live if self_roe_live is not None else self_roe,
+            "forward_pe": (raw.get(ticker) or {}).get("forward_pe")}
+        return peers_live
+
     def run_valuations(self):
         financials = self.run.get("financials") or (self.prev.get("financials") or {})
         if not financials.get("tickers"):
@@ -411,7 +476,7 @@ class Pipeline:
         rf, erp = self._last_good_rf_erp()
         out = {"fetched_at": utcnow_iso(),
                "valuation_date": None,
-               "source": "本仓库 scripts/valuations.py（三只试点模型移植）；实时输入为现价与 beta，其余假设见 scripts/assumptions.py",
+               "source": "本仓库 scripts/valuations.py（七只试点模型移植）；实时输入为现价与 beta，其余假设见 scripts/assumptions.py",
                "inputs": {"rf": rf, "erp": erp},
                "tickers": {}}
         stale_inputs = []
@@ -454,28 +519,7 @@ class Pipeline:
             stale_inputs.append("MU price/beta")
         mc, _mcsrc = self._market_cap_m("MU", pb["price"]["price"])
         # MU 同业：live yfinance → 上一期好值（assumptions.py，2026-11-27）
-        mu_peers_live = {}
-        try:
-            raw = market_mod.fetch_peer_info(
-                [MU_PEER_TICKERS[n] for n in MU_PEER_NAMES] + ["MU"])
-        except Exception:
-            raw = {}
-        for name in MU_PEER_NAMES:
-            lg = MU["peers_last_good"][name]
-            r = raw.get(MU_PEER_TICKERS[name]) or {}
-            cur = {}
-            for field, lg_key in (("forward_pe", "fwdPE"), ("trail_pe", "trailPE"),
-                                  ("ev_ebitda", "ev_ebitda"), ("pb", "pb"), ("roe", "roe")):
-                v = r.get(field)
-                if v is None and lg.get(lg_key) is not None:
-                    v = lg[lg_key]
-                    cur["stale_" + field] = True
-                cur[field] = v
-            cur["fetched"] = bool(r.get("fetched"))
-            mu_peers_live[name] = cur
-        mu_roe = (raw.get("MU") or {}).get("roe")
-        mu_peers_live["MU"] = {"roe": mu_roe if mu_roe is not None else 0.8826,
-                               "forward_pe": (raw.get("MU") or {}).get("forward_pe")}
+        mu_peers_live = self._mu_style_peers("MU")
         yep_mu = (pb.get("year_end_prices") or
                   {d: {"price": p} for d, p in MU["pe_hist_year_end_price"].items()})
         beta_meta_mu = {"beta_monthly_5y": pb["beta_monthly_5y"],
@@ -485,6 +529,22 @@ class Pipeline:
             pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
             pb["beta_monthly_5y"], beta_meta_mu, rf, erp, mc,
             mu_peers_live, financials["tickers"]["MU"], yep_mu)
+
+        # SNDK（与 MU 同构的周期路；同业取数复用 _mu_style_peers）
+        pb, pb_stale = self._price_beta("SNDK")
+        if pb_stale:
+            stale_inputs.append("SNDK price/beta")
+        mc, _mcsrc = self._market_cap_m("SNDK", pb["price"]["price"])
+        sndk_peers_live = self._mu_style_peers("SNDK")
+        yep_sndk = (pb.get("year_end_prices") or
+                    {d: {"price": p} for d, p in SNDK["pe_hist_year_end_price"].items()})
+        beta_meta_sndk = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                          "beta_weekly_2y": pb["beta_weekly_2y"],
+                          "beta_yahoo": (cons.get("SNDK") or {}).get("beta_yahoo")}
+        out["tickers"]["SNDK"] = val_mod.compute_sndk(
+            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+            pb["beta_monthly_5y"], beta_meta_sndk, rf, erp, mc,
+            sndk_peers_live, financials["tickers"]["SNDK"], yep_sndk)
 
         # INTC
         pb, pb_stale = self._price_beta("INTC")
@@ -506,6 +566,69 @@ class Pipeline:
         out["tickers"]["INTC"] = val_mod.compute_intc(
             pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
             beta_meta_intc, rf, erp, mc, gfs_evs, financials["tickers"]["INTC"])
+
+        # HOOD
+        pb, pb_stale = self._price_beta("HOOD")
+        if pb_stale:
+            stale_inputs.append("HOOD price/beta")
+        mc, _mcsrc = self._market_cap_m("HOOD", pb["price"]["price"])
+        prev_hood = (self.prev.get("valuations") or {}).get("tickers", {}).get("HOOD", {})
+        fwdpe_h, fwdpe_h_stale = self._peer_values(
+            HOOD_PEER_SYMBOLS, "forward_pe", HOOD["peers_fwdpe_last_good"],
+            prev_values=(prev_hood.get("peers") or {}).get("forward_pe"))
+        if fwdpe_h_stale:
+            stale_inputs.append("HOOD peers")
+        yep_h = (pb.get("year_end_prices") or
+                 {d: {"price": p} for d, p in HOOD["pe_hist_year_end_price"].items()})
+        beta_meta_hood = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                          "beta_weekly_2y": pb["beta_weekly_2y"],
+                          "beta_yahoo": (cons.get("HOOD") or {}).get("beta_yahoo")}
+        out["tickers"]["HOOD"] = val_mod.compute_hood(
+            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+            beta_meta_hood, rf, erp, mc,
+            {k: v for k, v in fwdpe_h.items() if not k.endswith("__source")},
+            financials["tickers"]["HOOD"], yep_h,
+            trailing_eps=(cons.get("HOOD") or {}).get("trailing_eps"))
+
+        # SPCX（SOTP 倍数取自 assumptions.py 的试点锚定值；同业 EV/Sales 只作交叉核对）
+        pb, pb_stale = self._price_beta("SPCX")
+        if pb_stale:
+            stale_inputs.append("SPCX price/beta")
+        mc, _mcsrc = self._market_cap_m("SPCX", pb["price"]["price"])
+        prev_spcx = (self.prev.get("valuations") or {}).get("tickers", {}).get("SPCX", {})
+        evs_s, evs_s_stale = self._peer_values(
+            SPCX_PEER_SYMBOLS, "ev_sales", SPCX["peers_evs_last_good"],
+            prev_values=(prev_spcx.get("peers_ev_sales") or {}))
+        if evs_s_stale:
+            stale_inputs.append("SPCX peers")
+        beta_meta_spcx = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                          "beta_weekly_2y": pb["beta_weekly_2y"],
+                          "beta_yahoo": (cons.get("SPCX") or {}).get("beta_yahoo")}
+        out["tickers"]["SPCX"] = val_mod.compute_spcx(
+            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+            beta_meta_spcx, rf, erp, mc,
+            {k: v for k, v in evs_s.items() if not k.endswith("__source")},
+            financials["tickers"].get("SPCX"))
+
+        # XE（EV/Sales 交叉主法；SOTP 不适用；DCF 只当情景）
+        pb, pb_stale = self._price_beta("XE")
+        if pb_stale:
+            stale_inputs.append("XE price/beta")
+        mc, _mcsrc = self._market_cap_m("XE", pb["price"]["price"])
+        prev_xe = (self.prev.get("valuations") or {}).get("tickers", {}).get("XE", {})
+        evs_x, evs_x_stale = self._peer_values(
+            XE_PEER_SYMBOLS, "ev_sales", XE["peers_evs_last_good"],
+            prev_values=(prev_xe.get("ev_sales") or {}).get("peers"))
+        if evs_x_stale:
+            stale_inputs.append("XE peers")
+        beta_meta_xe = {"beta_monthly_5y": pb["beta_monthly_5y"],
+                        "beta_weekly_2y": pb["beta_weekly_2y"],
+                        "beta_yahoo": (cons.get("XE") or {}).get("beta_yahoo")}
+        out["tickers"]["XE"] = val_mod.compute_xe(
+            pb["price"]["price"], pb["price"]["date"], pb["beta_weekly_5y"],
+            beta_meta_xe, rf, erp, mc,
+            {k: v for k, v in evs_x.items() if not k.endswith("__source")},
+            financials["tickers"].get("XE"))
 
         out["stale_inputs"] = sorted(set(stale_inputs))
         write_json_atomic(self._out("valuations.json"), out)

@@ -6,10 +6,10 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**37 项全部通过**（约 86 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**41 项全部通过**（约 87 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
-三只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot），只验证引擎复现
-试点结论，不代表 live 取数。
+七只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot / hood、sndk、spcx、xe
+四只 2026-11-28 试点），只验证引擎复现试点结论，不代表 live 取数。
 
 ## 1. 回退映射表取数（TestFallbackMapping，4 项）
 
@@ -88,11 +88,12 @@ python3 -m unittest discover -s tests -v
   抛错形态用临时目录里的现场写桩模块测。
 - **结果**：通过。真实模块集成后须复测（见 README“集成后复测清单”）。
 
-## 9. 试点复现（TestPilotReproduce，3 项）
+## 9. 试点复现（TestPilotReproduce，7 项）
 
 - **测了什么**：引擎输入取自试点报告公布的数（年报行、同业倍数、现价、beta、Rf/ERP、
   年末价），输出须与试点逐项一致（±0.02 美元/股，特别注明处除外）。
-- **怎么测**：`compute_nvda` / `compute_mu` / `compute_intc` 直接调，断言 headline 数。
+- **怎么测**：`compute_nvda` / `compute_mu` / `compute_intc` / `compute_hood` /
+  `compute_sndk` / `compute_spcx` / `compute_xe` 直接调，断言 headline 数。
 - **结果**：通过。
   - NVDA：基础 DCF 226.93、乐观 421.48、悲观 105.60；DCF 口径 257.75、倍数口径 233.88、
     分歧 10.2%、单一目标价 245.81；反向 DCF g5 19.4%、g28-only 1.6%；置信度“低至中等”。
@@ -102,11 +103,36 @@ python3 -m unittest discover -s tests -v
   - INTC：SOTP 57.84 / 44.83 / 31.83；DCF 情景 19.80 / 10.90 / 0.61；SOTP 口径目标价 50.33、
     EV/Sales 地板口径 47.90、单一目标价 49.60（分歧 5.1%，70/30 加权）；P/B 地板口径 19.43；
     EV/Sales 地板 42.67、有形账面 17.31；反向 SOTP 隐含代工成功概率 137.2%；置信度“低”。
+  - HOOD：DCF 三情景 52.31 / 28.41 / 16.67；DCF 口径 32.51、倍数口径 34.23、分歧 5.3%、
+    单一目标价 33.37；FY2027E 每股收益 2.50、同业前瞻市盈率中位数 13.70 倍、自身历史
+    市盈率中位数 39.56 倍（历史口径 98.87，权重为零）；WACC 14.02%；反向 DCF 5 年恒定
+    收入增速 34.4%、只动 FY2027 单年增速无内点解（null）；置信度“低至中等”。
+  - SNDK：主法 0.29（正常化 EPS 0.02 × PE 12）；DCF 三情景 12.96 / 9.27 / 4.22；
+    区间 0.34–10.79（分歧 30.74，对应报告“差 3,074%”，> 30%，无单点）；历史口径 0.66；
+    EV/EBITDA 交叉 7.51；P/B–ROE 回归系数 −2.1619 / 9.9119、正常化价值 −19.04；
+    反向 DCF 隐含 FCF0 11,491、隐含 EPS 7.11；置信度“低”。
+  - SPCX：SOTP 27.57 / 21.54 / 15.66；DCF 情景 14.35 / 3.79 / 1.00（只当情景）；
+    EV/Sales 地板 15.55、有形账面 8.98；SOTP 口径目标价 24.31、EV/Sales 地板口径 17.56、
+    区间 17.56–24.31（分歧 38.5% > 30%，无单点）；反向 SOTP 现价隐含混合 EV/Sales 55.03
+    倍、SI 137.29 倍、Connectivity 102.47 倍；反向 DCF 5 年增速 126.9%、正常化利润率
+    234.1%；置信度“低”。
+  - XE：EV/Sales 交叉 10.05 / 7.20 / 5.14；DCF 三情景 −3.77 / −2.94 / −1.68（全为负，
+    不参与区间）；有形账面地板 3.66；EV/Sales 口径目标价 11.75 / 8.42 / 6.02、
+    DCF 基础口径 −3.44；区间 6.02–11.75、divergence null（DCF 腿为负，分母无意义）、
+    无单点；置信度“极低”。
   - 已知偏差（只在历史腿，权重为零，不影响目标价）：NVDA PE-history 中位数 51.5 倍
     （试点 51.8 倍）、历史口径目标价 770.69 美元/股（试点 774.71 美元/股）。原因是引擎
     输入用 EDGAR 原始 10-K 的 FY2024 稀释股数 2,494 百万股（拆股前 ×10 = 24,940），
     试点报告写 25,070 百万股（与 FY2023 拆股后重述值相同，疑似转录口径差异）。
     引擎行为正确，测试按引擎值断言并在此注明。
+  - SNDK 分歧率口径：引擎分歧率按已公布（四舍五入到分）的目标价腿算——(10.79 − 0.34) /
+    0.34 = 30.74，与试点公布值一致；按未舍入腿算会得 31.09。倍数腿只有 0.34 美元/股，
+    舍入对百分比影响约 0.35 个百分点；阈值判定两种口径一致（都远大于 30%），只给区间。
+    SNDK FY2026 年末价日期 2026-07-02 与财年截止日 2026-07-03 差一天（7 月 3 日为节假日
+    休市）：引擎匹配财年行时，精确匹配不到则取截止日在价格日之后 7 天内的最近一行。
+  - SPCX 反向 SOTP 口径：现价隐含的 Connectivity 倍数按 SI 基础倍数 9.0 倍算（试点脚本
+    与 JSON 口径）；试点报告 §8.1 正文写“SI 按乐观 12 倍”与脚本/JSON 的算术不一致，
+    以脚本/JSON 为准，测试按 102.47 断言。
 
 ## 10. 集成修复记录（2026-11-28，总协调集成时发现并修复）
 
@@ -190,3 +216,34 @@ python3 -m unittest discover -s tests -v
   latest 2026-10-22（该票 30 天内确实无分析师动作，旧数滞后是真的）；
   INTC count 22、down 4、lowers 19、latest 2026-11-12，与试点报告
   “近 30 天目标价下调 19、上调 0”一致。
+
+## 13. 四只新票接入（2026-11-28，HOOD / SNDK / SPCX / XE）
+
+- **assumptions.py**：`TICKERS` 扩到 7 只；CIK 加四只（HOOD 0001783879、SNDK 0002023554、
+  SPCX 0001181412、XE 0002088896）；`CONFIDENCE` 加四只（HOOD 低至中等、SNDK 低、
+  SPCX 低、XE 极低）；每只一块参数（对标、股数、净现金快照、路由参数、review trigger），
+  每个值注明来源与日期，只写试点报告里有的数。SNDK 块另含 FY2025 商誉减值 1,830 百万美元
+  （10-K 利润表与现金流量表均列示），只作乐观交叉核对（主法用报表口径）。
+- **valuations.py**：新增通用 `_fcf_dcf`（正常化 FCF 口径 DCF，MU 的 `_mu_dcf_fcf` 不动）
+  与 `_bisect_bounded`（解不在区间内时返回 None，供 HOOD 只动 FY2027 单年增速的反向 DCF 用）；
+  新增 `compute_hood`（标准 DCF，NOPAT − 再投资、收入/资本比 4.0，净现金不含隔离的客户现金）、
+  `compute_sndk`（周期平均法，4 年周期，`_cycle_stats(annual[-4:])`，7 年交叉记 null）、
+  `compute_spcx`（SOTP 主法 + EV/Sales 地板 + 有形账面地板，DCF 只当情景，TTM 作基准年）、
+  `compute_xe`（EV/Sales 交叉主法 + 有形账面地板 + 现金跑道，DCF 只当情景，10 年利润率线性
+  收敛，亏损年税率 0%、租赁负债无税盾）。复用已有的 median / divergence_pct / fade /
+  margin_path / capm / blume_beta / wacc / _ols_1var。XE 的 DCF 为负、divergence 分母无意义时
+  single=null、只给区间；SNDK 与 SPCX 同理按 30% 规则只给区间。
+- **fetch_all.py**：`HOOD_PEER_SYMBOLS`（SCHW/IBKR/COIN/SOFI/MS/GS）、`SPCX_PEER_SYMBOLS`
+  （LUNR/AVAV/IRDM/VSAT/CRWV/NBIS/MSFT/GOOGL/META）、`XE_PEER_SYMBOLS`（CCJ/LEU/UUUU/BWXT）；
+  SNDK 同业复用 MU 的取数逻辑，抽成共用 `_mu_style_peers`（MU 与 SNDK 各取各的
+  `peers_last_good`）；`run_price` 加 HOOD 财年年末价；review trigger 加四只（HOOD 10-Q
+  2026-10-28、SNDK 10-K 2026-08-17、SPCX 10-Q 2026-10-22、XE 10-Q 2026-11-12）；
+  `_market_cap_m` 备用股数加四只（HOOD 901.0、SNDK 1171.4、SPCX 13581.06、XE 406.206）；
+  `run_valuations` 加四只的 compute_* 调用；`_last_good_rf_erp` 改为从 `TICKERS` 里任一只票
+  的记录取 Rf/ERP（不再写死 NVDA）；“三只”文案改为“七只”。
+- **fetch_financials.py / fetch_ownership.py**：默认 ticker 元组扩到 7 只（签名与 `__main__`
+  兜底两处）。
+- **待人工复核（试点未定义、沿用先例，见代码注释）**：SPCX 若将来分歧 ≤ 30%，目标价按 SOTP 70% +
+  EV/Sales 地板 30% 加权——权重为 INTC 亏损路先例，试点未定义；当前分歧 38.5%，只给区间，
+  权重未实际启用。
+- **集成后测试**：41 项全部通过（37 项原有 + 四只复现测试 4 项），见第 9 项。
