@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-11-28T04:56:06Z",
+  "fetched_at": "2026-11-28T05:31:44Z",
   "valuation_date": "2026-11-27",
   "source": "本仓库 scripts/valuations.py（三只试点模型移植）；实时输入为现价与 beta，其余假设见 scripts/assumptions.py",
   "inputs": {
@@ -355,8 +355,8 @@
       },
       "peers": {
         "forward_pe": {
-          "AMD": 24.112055,
-          "AVGO": 16.156197,
+          "AMD": 24.06928,
+          "AVGO": 16.161211,
           "TSM": 15.090139,
           "MU": 3.156012
         },
@@ -665,7 +665,7 @@
         }
       },
       "peers": {
-        "forward_pe_median": 2.3848605,
+        "forward_pe_median": 2.3786135,
         "forward_pe_core3_median": 2.3112648,
         "trailing_pe_median": 10.274709,
         "ev_ebitda_median": 4.345,
@@ -1125,6 +1125,9 @@
     }
   },
   "stale_inputs": [
+    "INTC price/beta",
+    "MU price/beta",
+    "NVDA price/beta",
     "rf"
   ]
 }
