@@ -1,9 +1,15 @@
 {
-  "fetched_at": "2026-11-28T05:56:50Z",
+  "fetched_at": "2026-11-28T06:19:14Z",
   "damodaran": {
     "value": 0.0441,
     "date": "2026-11-01",
     "raw_date": "November 1, 2026",
     "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）"
+  },
+  "fred": {
+    "value": 0.048499999999999995,
+    "date": "2026-11-25",
+    "route": "api",
+    "source": "FRED API series/observations（series_id=DGS10，需 key；key 未写入文件）"
   }
 }

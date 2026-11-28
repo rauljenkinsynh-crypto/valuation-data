@@ -1,10 +1,10 @@
 {
-  "fetched_at": "2026-11-28T05:57:47Z",
+  "fetched_at": "2026-11-28T06:20:11Z",
   "source": "edgartools 6.4.0 / SEC EDGAR（fetch_ownership.fetch）",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
-      "fetched_at": "2026-11-28T05:57:35.097817Z",
+      "fetched_at": "2026-11-28T06:20:01.548923Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -629,7 +629,7 @@
     },
     "MU": {
       "ticker": "MU",
-      "fetched_at": "2026-11-28T05:57:39.821846Z",
+      "fetched_at": "2026-11-28T06:20:04.797989Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -2394,7 +2394,7 @@
     },
     "INTC": {
       "ticker": "INTC",
-      "fetched_at": "2026-11-28T05:57:46.521566Z",
+      "fetched_at": "2026-11-28T06:20:10.747831Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {

@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-11-28T05:55:12Z",
+  "fetched_at": "2026-11-28T06:18:40Z",
   "source": "SEC EDGAR companyfacts（回退映射表见 scripts/assumptions.py，probe-report-20261127.md 第 1 节）；金额统一百万美元，利润率为小数，缺失为 null",
   "tickers": {
     "NVDA": {
