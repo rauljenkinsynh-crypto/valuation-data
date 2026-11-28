@@ -4,6 +4,9 @@
 源与输出文件：
   price                 -> valuations.json 里的现价与 beta（Yahoo chart v8）
   consensus             -> data/consensus.json（yfinance）
+  consensus_history     -> data/consensus_history.json（共识历史序列：run_consensus
+                           每次成功后把当天每只票追加一行，同日重复跑更新不重复记；
+                           种子点见文件内 seed_note，不编历史数据）
   edgar                 -> data/financials.json + data/filings.json（companyfacts + submissions）
   fred                  -> data/rates.json 里的 fred（免 key CSV 优先，API 备选）
   damodaran             -> data/rates.json 里的 damodaran（每月更新，home.htm）
@@ -146,14 +149,49 @@ def write_json_atomic(path, data):
     os.replace(tmp, path)
 
 
+def build_consensus_history_row(ticker, rec):
+    """consensus.json 里一只票的记录 → 历史序列里的一行（一天一行）。
+
+    buy = strong_buy + buy，sell = sell + strong_sell（当期 0m 分布）；
+    某一项取不到时按其余可取项加总，两项都取不到才记 null，不编数。
+    distribution / upgrades_downgrades_30d 整体缺失时相关字段记 null。
+    seed 恒为 False：种子行只由建种子的脚本写，不由日常追加产生。
+    """
+    rec = rec or {}
+    target = rec.get("target") or {}
+    dist = (rec.get("distribution") or {}).get("0m") or {}
+    ud = rec.get("upgrades_downgrades_30d") or {}
+
+    def _sum_or_none(*keys):
+        vals = [dist.get(k) for k in keys]
+        vals = [v for v in vals if v is not None]
+        return sum(vals) if vals else None
+
+    return {
+        "date": rec.get("as_of"),
+        "median": target.get("median"),
+        "mean": target.get("mean"),
+        "high": target.get("high"),
+        "low": target.get("low"),
+        "price": rec.get("price"),
+        "n_analysts": (rec.get("analysts") or {}).get("count"),
+        "buy": _sum_or_none("strong_buy", "buy"),
+        "hold": dist.get("hold"),
+        "sell": _sum_or_none("sell", "strong_sell"),
+        "latest_record_date": ud.get("latest_record_date"),
+        "source": "Yahoo",
+        "seed": False,
+    }
+
+
 class Pipeline:
     def __init__(self, out_dir, as_of=None):
         self.out_dir = out_dir
         self.as_of = as_of  # YYYY-MM-DD 或 None（最新）
         os.makedirs(out_dir, exist_ok=True)
         self.prev = {}
-        for name in ("valuations", "consensus", "financials", "filings",
-                     "rates", "financials_edgartools", "status"):
+        for name in ("valuations", "consensus", "consensus_history", "financials",
+                     "filings", "rates", "financials_edgartools", "status"):
             self.prev[name] = load_json(os.path.join(out_dir, name + ".json"))
         self.status = {"fetched_at": utcnow_iso(),
                        "valuation_date": as_of,
@@ -248,7 +286,51 @@ class Pipeline:
             out["tickers"][t] = rec
         write_json_atomic(self._out("consensus.json"), out)
         self.run["consensus"] = out
+        self.append_consensus_history(out)
         return out
+
+    def append_consensus_history(self, consensus_out):
+        """把本次共识追加进 data/consensus_history.json（一天一行）。
+
+        旧文件先读（__init__ 已进 self.prev）后追加，不断链；无旧文件或旧文件
+        损坏时从空序列起步（损坏不抛错、不丢本次行）。同一天重复跑时同 date 的
+        行更新为最新一趟，不产生两行；无 as_of 的票跳过（不编日期）。
+        只在 run_consensus 成功写盘后调用：consensus 源失败时本函数不跑，
+        旧历史文件原样不动。
+        """
+        prev_hist = self.prev.get("consensus_history")
+        if isinstance(prev_hist, dict) and isinstance(prev_hist.get("tickers"), dict):
+            hist = {"source": prev_hist.get("source") or
+                    "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
+                    "note": prev_hist.get("note") or
+                    "共识历史序列：每只票每天一行，date 取该票 consensus as_of。",
+                    "tickers": {t: [dict(r) for r in rows if isinstance(r, dict)]
+                                for t, rows in prev_hist["tickers"].items()
+                                if isinstance(rows, list)}}
+            if prev_hist.get("seed_note"):
+                hist["seed_note"] = prev_hist["seed_note"]
+        else:
+            hist = {"source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
+                    "note": "共识历史序列：每只票每天一行，date 取该票 consensus as_of。",
+                    "tickers": {}}
+        for t in TICKERS:
+            rec = (consensus_out.get("tickers") or {}).get(t)
+            if not isinstance(rec, dict):
+                continue
+            row = build_consensus_history_row(t, rec)
+            if row["date"] is None:
+                continue
+            rows = hist["tickers"].setdefault(t, [])
+            for i, old in enumerate(rows):
+                if old.get("date") == row["date"]:
+                    rows[i] = row
+                    break
+            else:
+                rows.append(row)
+            rows.sort(key=lambda r: r.get("date") or "")
+        write_json_atomic(self._out("consensus_history.json"), hist)
+        self.run["consensus_history"] = hist
+        return hist
 
     def run_edgar(self):
         financials = {"fetched_at": utcnow_iso(),

@@ -25,6 +25,7 @@ tests/
 data/
   valuations.json           三只估值结果（目标价、三情景、反向推断、WACC、beta）
   consensus.json            Yahoo/yfinance 共识（目标价、分析师家数、评级、近 30 天变动）
+  consensus_history.json    共识历史序列：每只票每天一行（中位数/均值/最高/最低、现价、分析师家数、买/持/卖、最新上下调记录日）；run_consensus 成功后追加，同日重复跑更新不重复记；首行 2026-11-28 为种子点（见行内 seed_note）
   financials.json           EDGAR 历史财年表 + 最近季度（companyfacts）
   financials_edgartools.json  edgartools 三表（另一路交付后才有）
   ownership.json            内部人交易与机构持仓（另一路交付后才有）
@@ -38,7 +39,7 @@ data/
 | 源 | 取数方式 | 口径（用户已定，一个字不改） | 输出 |
 |---|---|---|---|
 | price | Yahoo chart v8（标准库 urllib） | NVDA/MU/INTC 收盘价 + ^GSPC；5 年周收益率对数回归 beta（与试点脚本一致）；`--as-of` 可指定估值日 | valuations.json 里的现价与 beta |
-| consensus | yfinance（workflow pip 安装） | 目标价中位数/均值/最高/最低、分析师家数、评级、近 30 天上下调次数与最新记录日期；取不到的字段记 null，不编数。只用 Yahoo，TipRanks/MarketBeat/Zacks 不进管线 | consensus.json |
+| consensus | yfinance（workflow pip 安装） | 目标价中位数/均值/最高/最低、分析师家数、评级、近 30 天上下调次数与最新记录日期；取不到的字段记 null，不编数。只用 Yahoo，TipRanks/MarketBeat/Zacks 不进管线；每次成功后把当天每只票追加进共识历史序列（同日重复跑更新不重复记） | consensus.json、consensus_history.json |
 | edgar | companyfacts JSON（raw urllib，不走 edgartools）+ submissions 接口 | 按 probe 报告第 1 节回退映射表重建历史财年表（最近 8 个财年）+ 最近季度（最新 10-Q 累计 + 一年前同期）；原文链接走 submissions 接口 | financials.json、filings.json |
 | fred | 免 key CSV `https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10` 优先；不通则记 failed；API 路径须配 key（见 Secrets） | DGS10（10 年期国债收益率），Rf。2026-11-25 为 4.85% | rates.json 里的 fred |
 | damodaran | plain urllib 取 home.htm，每月更新一次 | 解析 `Implied ERP on <日期>` 的百分比（先去 HTML 标签再匹配）。2026-11-01 为 4.41% | rates.json 里的 damodaran |

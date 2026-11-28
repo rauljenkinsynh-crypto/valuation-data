@@ -1,0 +1,132 @@
+{
+  "source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
+  "note": "共识历史序列：每只票每天一行，date 取该票 consensus as_of。首行 2026-11-28 为种子点（见各行 seed_note），此前无历史序列；此后每晚定时趟 run_consensus 成功后追加。",
+  "tickers": {
+    "HOOD": [
+      {
+        "date": "2026-11-28",
+        "median": 120.0,
+        "mean": 123.55065,
+        "high": 170.0,
+        "low": 59.0,
+        "price": 67.91999816894531,
+        "n_analysts": 31,
+        "buy": 26,
+        "hold": 6,
+        "sell": 1,
+        "latest_record_date": "2026-10-30",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ],
+    "INTC": [
+      {
+        "date": "2026-11-28",
+        "median": 85.0,
+        "mean": 89.90698,
+        "high": 160.0,
+        "low": 60.0,
+        "price": 57.400001525878906,
+        "n_analysts": 43,
+        "buy": 14,
+        "hold": 34,
+        "sell": 1,
+        "latest_record_date": "2026-11-12",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ],
+    "MU": [
+      {
+        "date": "2026-11-28",
+        "median": 1540.0,
+        "mean": 1529.6888,
+        "high": 3000.0,
+        "low": 361.0,
+        "price": 646.9500122070312,
+        "n_analysts": 45,
+        "buy": 44,
+        "hold": 5,
+        "sell": 0,
+        "latest_record_date": "2026-10-22",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ],
+    "NVDA": [
+      {
+        "date": "2026-11-28",
+        "median": 240.0,
+        "mean": 242.4278,
+        "high": 425.0,
+        "low": 130.0,
+        "price": 150.49000549316406,
+        "n_analysts": 59,
+        "buy": 49,
+        "hold": 12,
+        "sell": 2,
+        "latest_record_date": "2026-11-12",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ],
+    "SNDK": [
+      {
+        "date": "2026-11-28",
+        "median": 250.0,
+        "mean": 244.95833,
+        "high": 375.0,
+        "low": 85.0,
+        "price": 85.36,
+        "n_analysts": 24,
+        "buy": 22,
+        "hold": 3,
+        "sell": 0,
+        "latest_record_date": "2026-11-02",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ],
+    "SPCX": [
+      {
+        "date": "2026-11-28",
+        "median": 247.5,
+        "mean": 256.24527,
+        "high": 800.0,
+        "low": 70.0,
+        "price": 133.58999633789062,
+        "n_analysts": 38,
+        "buy": 33,
+        "hold": 6,
+        "sell": 2,
+        "latest_record_date": "2026-11-05",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ],
+    "XE": [
+      {
+        "date": "2026-11-28",
+        "median": 25.0,
+        "mean": 24.05556,
+        "high": 42.0,
+        "low": 9.0,
+        "price": 8.3100004196167,
+        "n_analysts": 9,
+        "buy": 7,
+        "hold": 3,
+        "sell": 1,
+        "latest_record_date": "2026-11-03",
+        "source": "Yahoo",
+        "seed": true,
+        "seed_note": "种子点：2026-11-28 估值日，取自远端 main 四次提交的 consensus.json——cdd175b（run #3，仅 NVDA/MU/INTC 三只，且 upgrades_downgrades_30d 全为 0/latest null，GradeDate 取数 bug 修复前）、d35e8fb（run #5）、78853de（run #8）、9d00295（run #9）；四份 as_of 均为 2026-11-28，同一估值日，故只合成每只票一行，取最新 run #9 的值；四份中位数全部一致（NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、SNDK 250.0、SPCX 247.5、XE 25.0 美元/股），均值/最高/最低亦一致；差异仅 run #9 的 price 为 float32 残值（如 NVDA 150.49000549316406 对 150.49），其余字段与 run #5/#8 相同；run #5 与 run #8 除 fetched_at 外内容完全相同。"
+      }
+    ]
+  }
+}

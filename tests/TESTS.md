@@ -6,7 +6,7 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**72 项全部通过**（约 86 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**78 项全部通过**（约 86 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
 七只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot / hood、sndk、spcx、xe
 四只 2026-11-28 试点），只验证引擎复现试点结论，不代表 live 取数。
@@ -388,3 +388,51 @@ python3 -m unittest discover -s tests -v
 - **重跑后复核（待 parent 触发重跑）**：SNDK 现价应为 85.36 美元左右、
   估值日回 2026-11-27、反向 DCF 回试点口径附近（隐含 EPS 7.11 / 中值营收口径
   148.1% / 峰值营收口径 51.2%）；七只无回归（目标价 headline 与核对清单一致）。
+
+## 17. 共识历史序列（TestConsensusHistory，6 项）
+
+- **背景**：consensus.json 每次被覆盖，没有历史序列；每晚 21:00 定时趟跑
+  price + consensus + valuations。本节让 run_consensus 在写完 consensus.json
+  后把当天每只票追加进 `data/consensus_history.json`（顶层 source / note /
+  tickers，每只票一个日期升序行数组）。
+- **改了什么**：
+  - `scripts/fetch_all.py`：新增 `build_consensus_history_row`（一只票的共识记录
+    → 一行：date 取该票 as_of；median / mean / high / low、price、n_analysts；
+    buy = strong_buy + buy、sell = sell + strong_sell（当期 0m 分布，某一项缺失
+    时按其余可取项加总、两项都缺才记 null）；hold；latest_record_date 取
+    upgrades_downgrades_30d 的 latest_record_date；source Yahoo、seed False；
+    取不到的字段记 null，不编数）与 `Pipeline.append_consensus_history`
+    （旧文件先读后追加：`Pipeline.__init__` 的 prev 加载加 consensus_history，
+    无旧文件或旧文件损坏时从空序列起步；同一天重复跑时同 date 的行更新为最新
+    一趟，不产生两行；无 as_of 的票跳过；行按 date 升序排）；`run_consensus`
+    写完 consensus.json 后调用追加。consensus 源失败（fetch 抛错）时追加不跑，
+    旧历史文件原样不动。
+  - `data/consensus_history.json`（新文件）：种子点，2026-11-28 一行 × 七只票，
+    取自远端 main 四次提交的 consensus.json（见下“种子点核对”），行里 seed True、
+    seed_note 注明四个提交与核对结论；此后每晚定时趟追加。
+  - 工作流文件不用改：远端 `.github/workflows/valuation-fetch.yml` 的 Commit
+    步骤是 `git add data/`（第 97 行，2026-11-28 读回核实），新文件自动进提交。
+- **种子点核对（2026-11-28，raw.githubusercontent.com 按 SHA 取四份 consensus.json）**：
+  四份的 as_of **均为 2026-11-28**（同一估值日，不是 2026-11-27），故只合成每只票
+  一个种子点，取最新 run #9（9d00295）的值，绝不把同一天的四次提交编成四个不同
+  日期的点。四份中位数**全部一致**：NVDA 240.0、MU 1540.0、INTC 85.0、HOOD 120.0、
+  SNDK 250.0、SPCX 247.5、XE 25.0 美元/股；均值/最高/最低亦一致。差异只有两处：
+  （1）run #3（cdd175b，fetched_at 2026-11-28T06:18:39Z）只有 NVDA/MU/INTC 三只，
+  且三只的 upgrades_downgrades_30d 全为 count 0、latest null（GradeDate 取数 bug
+  修复前，见第 12 项）；（2）run #9 的 price 为 float32 残值（NVDA 150.49000549316406、
+  MU 646.9500122070312、INTC 57.400001525878906、HOOD 67.91999816894531、
+  SPCX 133.58999633789062、XE 8.3100004196167，对 run #5/#8 的 150.49 等四舍五入值），
+  其余字段与 run #5/#8 相同，种子行按 run #9 原值照录。run #5（d35e8fb）与 run #8
+  （78853de）除 fetched_at（16:32:47Z 对 18:11:24Z）外内容完全相同。
+- **测了什么**：新文件首次创建（7 只票各一行，字段与 buy/hold/sell 口径断言，
+  seed False）；同一天重复跑更新不重复（median 100→120，仍一行）；旧文件读后
+  追加不断链（预置 2026-11-28 种子行，新跑 2026-11-30 追加为第二行，旧行含 seed
+  标记与 seed_note 原样保留）；取不到的字段记 null（distribution 与
+  upgrades_downgrades_30d 整体缺失时 buy/hold/sell/latest 全 null）；consensus
+  源失败时不追加、不覆盖旧文件（预置旧文件字节，fetch 抛错后字节原样不动；
+  无旧文件时也不凭空建文件）；已提交的种子文件结构（7 只票各一行、date 全为
+  2026-11-28、seed 全 True、seed_note 含四个提交 SHA、中位数与 run #9 一致）。
+- **怎么测**：桩 `market.fetch_consensus`（正常记录桩与抛错桩）；种子文件测试读
+  仓库内已提交的 `data/consensus_history.json`；全部离线。
+- **结果**：通过。
+- **集成后测试**：78 项全部通过（72 项原有 + 本节 6 项）。

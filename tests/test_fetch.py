@@ -1750,5 +1750,177 @@ class TestExecuteLogging(unittest.TestCase):
         self.assertRegex(out, r"\[blocked\] price in \d+\.\ds: .*尚未就位")
 
 
+def _consensus_rec(ticker, as_of="2026-11-30", median=100.0, price=90.0):
+    """共识记录桩：分布 0m 为 strong_buy 2 / buy 3 / hold 4 / sell 1 / strong_sell 0，
+    upgrades_downgrades_30d latest 为 2026-11-20。"""
+    return {"ticker": ticker, "as_of": as_of, "price": price,
+            "target": {"mean": median + 1.0, "median": median,
+                       "high": median + 10.0, "low": median - 10.0},
+            "analysts": {"count": 10},
+            "distribution": {"0m": {"strong_buy": 2, "buy": 3, "hold": 4,
+                                    "sell": 1, "strong_sell": 0, "total": 10}},
+            "upgrades_downgrades_30d": {"count": 2, "latest_record_date": "2026-11-20"}}
+
+
+class TestConsensusHistory(unittest.TestCase):
+    """共识历史序列（data/consensus_history.json）：run_consensus 成功后把当天
+    每只票追加一行（date 取该票 as_of）；同一天重复跑更新不重复记；旧文件先读
+    后追加不断链；种子行标记正确；consensus 源失败时不追加、不覆盖旧文件。
+    全部离线：桩 market.fetch_consensus。"""
+
+    def setUp(self):
+        self._orig = market_mod.fetch_consensus
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        market_mod.fetch_consensus = self._orig
+
+    def _stub_consensus(self, recs):
+        market_mod.fetch_consensus = lambda s, as_of=None: dict(recs[s])
+
+    def _run_consensus(self, tmp):
+        pipe = Pipeline(tmp)
+        return pipe.run_consensus()
+
+    def test_first_run_creates_history_file(self):
+        # 新文件首次创建：7 只票各一行，字段按 build_consensus_history_row 口径，
+        # seed 恒为 False、source 为 Yahoo。
+        with tempfile.TemporaryDirectory() as tmp:
+            self._stub_consensus({t: _consensus_rec(t) for t in fetch_all_mod.TICKERS})
+            self._run_consensus(tmp)
+            with open(os.path.join(tmp, "consensus_history.json")) as f:
+                hist = json.load(f)
+        self.assertEqual(sorted(hist["tickers"]), sorted(fetch_all_mod.TICKERS))
+        for t in fetch_all_mod.TICKERS:
+            rows = hist["tickers"][t]
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            self.assertEqual(row["date"], "2026-11-30")
+            self.assertEqual(row["median"], 100.0)
+            self.assertEqual(row["mean"], 101.0)
+            self.assertEqual(row["high"], 110.0)
+            self.assertEqual(row["low"], 90.0)
+            self.assertEqual(row["price"], 90.0)
+            self.assertEqual(row["n_analysts"], 10)
+            self.assertEqual(row["buy"], 5)   # strong_buy 2 + buy 3
+            self.assertEqual(row["hold"], 4)
+            self.assertEqual(row["sell"], 1)  # sell 1 + strong_sell 0
+            self.assertEqual(row["latest_record_date"], "2026-11-20")
+            self.assertEqual(row["source"], "Yahoo")
+            self.assertFalse(row["seed"])
+
+    def test_same_day_rerun_updates_without_duplicating(self):
+        # 同一天重复跑：同 date 的行更新为最新一趟（median 100→120），不产生两行。
+        with tempfile.TemporaryDirectory() as tmp:
+            self._stub_consensus({t: _consensus_rec(t) for t in fetch_all_mod.TICKERS})
+            self._run_consensus(tmp)
+            self._stub_consensus({t: _consensus_rec(t, median=120.0)
+                                  for t in fetch_all_mod.TICKERS})
+            self._run_consensus(tmp)
+            with open(os.path.join(tmp, "consensus_history.json")) as f:
+                hist = json.load(f)
+        for t in fetch_all_mod.TICKERS:
+            self.assertEqual(len(hist["tickers"][t]), 1)
+            self.assertEqual(hist["tickers"][t][0]["median"], 120.0)
+            self.assertEqual(hist["tickers"][t][0]["date"], "2026-11-30")
+
+    def test_prev_history_preserved_and_new_date_appended(self):
+        # 旧文件读后追加不断链：预置 2026-11-28 种子行（seed True），新跑
+        # 2026-11-30 追加为第二行，旧行原样保留（含 seed 标记与 seed_note）。
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = {"source": "Yahoo/yfinance",
+                    "note": "seed",
+                    "tickers": {t: [{"date": "2026-11-28", "median": 240.0,
+                                     "mean": None, "high": None, "low": None,
+                                     "price": 150.49, "n_analysts": 59,
+                                     "buy": 49, "hold": 12, "sell": 2,
+                                     "latest_record_date": "2026-11-12",
+                                     "source": "Yahoo", "seed": True,
+                                     "seed_note": "种子点，见记录"}]
+                                for t in fetch_all_mod.TICKERS}}
+            with open(os.path.join(tmp, "consensus_history.json"), "w") as f:
+                json.dump(seed, f)
+            self._stub_consensus({t: _consensus_rec(t) for t in fetch_all_mod.TICKERS})
+            self._run_consensus(tmp)
+            with open(os.path.join(tmp, "consensus_history.json")) as f:
+                hist = json.load(f)
+        for t in fetch_all_mod.TICKERS:
+            rows = hist["tickers"][t]
+            self.assertEqual([r["date"] for r in rows], ["2026-11-28", "2026-11-30"])
+            self.assertTrue(rows[0]["seed"])
+            self.assertEqual(rows[0]["seed_note"], "种子点，见记录")
+            self.assertEqual(rows[0]["median"], 240.0)
+            self.assertFalse(rows[1]["seed"])
+            self.assertEqual(rows[1]["median"], 100.0)
+
+    def test_missing_fields_recorded_as_null(self):
+        # 取不到的字段记 null，不编数：distribution 与 upgrades_downgrades_30d
+        # 整体缺失时 buy/hold/sell/latest 全为 null；target 只有 median 时其余为 null。
+        with tempfile.TemporaryDirectory() as tmp:
+            rec = {"ticker": "NVDA", "as_of": "2026-11-30", "price": 90.0,
+                   "target": {"median": 100.0, "mean": None, "high": None, "low": None},
+                   "analysts": {"count": None},
+                   "distribution": None, "upgrades_downgrades_30d": None}
+            self._stub_consensus({t: (rec if t == "NVDA" else _consensus_rec(t))
+                                  for t in fetch_all_mod.TICKERS})
+            self._run_consensus(tmp)
+            with open(os.path.join(tmp, "consensus_history.json")) as f:
+                hist = json.load(f)
+        row = hist["tickers"]["NVDA"][0]
+        self.assertEqual(row["median"], 100.0)
+        self.assertIsNone(row["mean"])
+        self.assertIsNone(row["high"])
+        self.assertIsNone(row["low"])
+        self.assertIsNone(row["n_analysts"])
+        self.assertIsNone(row["buy"])
+        self.assertIsNone(row["hold"])
+        self.assertIsNone(row["sell"])
+        self.assertIsNone(row["latest_record_date"])
+
+    def test_consensus_failure_does_not_touch_history(self):
+        # consensus 源失败时不追加、不覆盖旧历史文件：预置旧文件字节，fetch 抛错，
+        # run_consensus 抛错后旧文件字节原样不动；无旧文件时也不凭空建文件。
+        with tempfile.TemporaryDirectory() as tmp:
+            seed_bytes = b'{"tickers": {"NVDA": [{"date": "2026-11-28", "seed": true}]}}\n'
+            with open(os.path.join(tmp, "consensus_history.json"), "wb") as f:
+                f.write(seed_bytes)
+            market_mod.fetch_consensus = lambda s, as_of=None: (_ for _ in ()).throw(
+                RuntimeError("yfinance 取不到"))
+            pipe = Pipeline(tmp)
+            with self.assertRaises(RuntimeError):
+                pipe.run_consensus()
+            with open(os.path.join(tmp, "consensus_history.json"), "rb") as f:
+                self.assertEqual(f.read(), seed_bytes)
+            self.assertFalse(os.path.exists(os.path.join(tmp, "consensus.json")))
+        with tempfile.TemporaryDirectory() as tmp:
+            market_mod.fetch_consensus = lambda s, as_of=None: (_ for _ in ()).throw(
+                RuntimeError("yfinance 取不到"))
+            pipe = Pipeline(tmp)
+            with self.assertRaises(RuntimeError):
+                pipe.run_consensus()
+            self.assertFalse(os.path.exists(os.path.join(tmp, "consensus_history.json")))
+
+    def test_committed_seed_file(self):
+        # 仓库里已提交的种子文件：7 只票各一行、date 全为 2026-11-28、seed 全为 True、
+        # seed_note 注明四个提交、中位数与 run #9（2026-11-28 估值日）一致。
+        repo_root = os.path.dirname(HERE)
+        path = os.path.join(repo_root, "data", "consensus_history.json")
+        with open(path, "r", encoding="utf-8") as f:
+            hist = json.load(f)
+        self.assertEqual(sorted(hist["tickers"]), sorted(fetch_all_mod.TICKERS))
+        expected_median = {"NVDA": 240.0, "MU": 1540.0, "INTC": 85.0, "HOOD": 120.0,
+                           "SNDK": 250.0, "SPCX": 247.5, "XE": 25.0}
+        for t in fetch_all_mod.TICKERS:
+            rows = hist["tickers"][t]
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            self.assertEqual(row["date"], "2026-11-28")
+            self.assertTrue(row["seed"])
+            self.assertEqual(row["median"], expected_median[t])
+            self.assertEqual(row["source"], "Yahoo")
+            for sha in ("cdd175b", "d35e8fb", "78853de", "9d00295"):
+                self.assertIn(sha, row["seed_note"])
+
+
 if __name__ == "__main__":
     unittest.main()
