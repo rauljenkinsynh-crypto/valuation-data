@@ -294,7 +294,10 @@ python3 -m unittest discover -s tests -v
     6）行业 beta（同业 info beta 中位数，`peer_symbols` 参数传入）。都取不到才抛
     单只 ValueError。每档的 `source` 写清实际口径，`basis` 三档标明实测还是回退/
     估算（measured / fallback_regression / estimated），估算档另有 `estimated: true`
-    （info beta、行业 beta）；回归档 `estimated: false`。新增 `_align_and_regress` /
+    （info beta、行业 beta）；回归档 `estimated: false`。2026-11-28 补：akshare 档
+    的 source 里须带国内来源标注“经新浪财经静态接口中转，上游行情商未核实”
+    （用户立规：新浪端点是国内静态接口、上游行情商未核实，见诊断 §6.1；
+    `test_fallback_to_akshare_weekly` 断言该标注在 source 里）。新增 `_align_and_regress` /
     `_regression_beta` / `_industry_beta` / `_akshare_daily_bars` /
     `_truncate_daily_gaps` / `_weekly_bars_from_daily` / `_akshare_weekly_bars`
     （同趟缓存）助手；旧 `fetch_beta` 的对齐与 as_of 逻辑原样移入助手，主口径返回

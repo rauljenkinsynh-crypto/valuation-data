@@ -340,7 +340,8 @@ def _akshare_weekly_bars(symbol, rng="5y", as_of=None):
     start_ts = _window_start_ts(as_of, rng)
     return [b for b in bars if b[0] >= start_ts], (
         "akshare/同花顺开源 stock_us_hist_sina（新浪 "
-        "finance.sina.com.cn/staticdata/us，周线由日线合成，前复权 qfq）")
+        "finance.sina.com.cn/staticdata/us，周线由日线合成，前复权 qfq；"
+        "经新浪财经静态接口中转，上游行情商未核实）")
 
 
 def _industry_beta(peer_symbols):
@@ -375,6 +376,9 @@ def fetch_beta(symbol, as_of=None, timeout=90, freq="1wk", rng="5y",
       3. akshare 周线回归（仅 freq=1wk）：同花顺开源 akshare 的 stock_us_hist_sina，
          底层为新浪静态数据接口，日线合成周线、前复权 qfq；XE 断档先截断（只取
          2026-04-24 之后）；只补历史、不取现价。实测回归；
+         来源标注（用户立规）：新浪端点是国内静态接口、上游行情商未核实，source
+         里须带“经新浪财经静态接口中转，上游行情商未核实”，核实上游为国外原始
+         行情商之后再改标注；
       4. 日频回归：同窗口日线回归，仍不足改 1 年窗口日线，freq 标 1d，实测回归；
       5. Yahoo info 自身 beta（fetch_consensus 已读 beta_yahoo 的路子），估算；
       6. 行业 beta：peer_symbols 的同业 info beta 中位数，估算；
@@ -408,7 +412,8 @@ def fetch_beta(symbol, as_of=None, timeout=90, freq="1wk", rng="5y",
             return _align_and_regress(
                 bars_s, bars_m, as_of, freq,
                 "akshare/同花顺开源 stock_us_hist_sina %s 周线（新浪 "
-                "finance.sina.com.cn/staticdata/us，日线合成，前复权 qfq）" % rng,
+                "finance.sina.com.cn/staticdata/us，日线合成，前复权 qfq；"
+                "经新浪财经静态接口中转，上游行情商未核实）" % rng,
                 estimated=False, basis="fallback_regression")
         except Exception as exc:  # noqa: BLE001 - 接回退链
             errors.append("akshare %s 周线：%s" % (rng, repr(exc)[:200]))

@@ -597,6 +597,8 @@ class TestBetaFallbackChain(unittest.TestCase):
         self.assertFalse(out["estimated"])
         self.assertEqual(out["basis"], "fallback_regression")
         self.assertIn("akshare", out["source"])
+        # 用户立规：新浪端点是国内静态接口、上游行情商未核实，source 里须带中转标注
+        self.assertIn("经新浪财经静态接口中转，上游行情商未核实", out["source"])
 
     def test_akshare_truncates_xe_gap(self):
         # XE 式断档：2016 年 3 根、断约 3400 天、2026 年 5 根 → 只剩 2026 段 5 根；
