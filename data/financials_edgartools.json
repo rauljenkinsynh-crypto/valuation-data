@@ -1,10 +1,10 @@
 {
-  "fetched_at": "2026-11-28T19:27:20Z",
+  "fetched_at": "2026-11-28T20:41:44Z",
   "source": "edgartools 6.4.0 / SEC EDGAR（fetch_financials.fetch）",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
-      "fetched_at": "2026-11-28T19:26:47.016308Z",
+      "fetched_at": "2026-11-28T20:41:15.076909Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -116,7 +116,7 @@
     },
     "MU": {
       "ticker": "MU",
-      "fetched_at": "2026-11-28T19:26:53.535582Z",
+      "fetched_at": "2026-11-28T20:41:20.360391Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -228,7 +228,7 @@
     },
     "INTC": {
       "ticker": "INTC",
-      "fetched_at": "2026-11-28T19:27:00.302855Z",
+      "fetched_at": "2026-11-28T20:41:26.669129Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -340,7 +340,7 @@
     },
     "HOOD": {
       "ticker": "HOOD",
-      "fetched_at": "2026-11-28T19:27:09.476501Z",
+      "fetched_at": "2026-11-28T20:41:34.613249Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -452,7 +452,7 @@
     },
     "SNDK": {
       "ticker": "SNDK",
-      "fetched_at": "2026-11-28T19:27:17.209008Z",
+      "fetched_at": "2026-11-28T20:41:40.733928Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -548,13 +548,13 @@
     "SPCX": {
       "ticker": "SPCX",
       "error": "RuntimeError: EDGAR 上没有找到 10-K",
-      "fetched_at": "2026-11-28T19:27:20Z",
+      "fetched_at": "2026-11-28T20:41:44Z",
       "source": "edgartools 6.4.0 / SEC EDGAR"
     },
     "XE": {
       "ticker": "XE",
       "error": "RuntimeError: EDGAR 上没有找到 10-K",
-      "fetched_at": "2026-11-28T19:27:20Z",
+      "fetched_at": "2026-11-28T20:41:44Z",
       "source": "edgartools 6.4.0 / SEC EDGAR"
     }
   }
