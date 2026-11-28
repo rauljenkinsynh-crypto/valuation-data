@@ -6,7 +6,7 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**35 项全部通过**（约 87 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**37 项全部通过**（约 86 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
 三只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot），只验证引擎复现
 试点结论，不代表 live 取数。
@@ -168,4 +168,25 @@ python3 -m unittest discover -s tests -v
   另注：年末价 187.23 美元与试点 fixture 的 184.41 美元差 1.5%，只影响
   权重为零的历史 PE 腿；两路 live 数一致，以 live 数为准。
 
-- **集成后测试**：35 项全部通过（29 项 + 限流修复 6 项）。
+- **集成后测试**：37 项全部通过（35 项 + 共识上下调修复 2 项）。
+
+## 12. 共识上下调 GradeDate 取数修复（TestConsensusUpgradesDowngrades，2 项）
+
+- **背景**：2026-11-28 run #3 的 consensus.json 里三只票
+  `upgrades_downgrades_30d` 全是 count 0、latest null，空间因此报“目标价
+  可能滞后”。不是 Yahoo 没数据：同版本 yfinance 1.8.0 本地实测三只票各有
+  783–980 行。根因是代码 bug——yfinance 的 upgrades_downgrades 里
+  GradeDate 是索引（DatetimeIndex）不是列，旧代码 `row.get("GradeDate")`
+  永远取不到，每行都被跳过；另 `priceTargetAction` 列名是小写，旧代码大写
+  取不到，raises/lowers 恒为 0。
+- **测了什么**：GradeDate 在索引时 30 天窗口计数正确（count 4、up 1、down 1、
+  maintain 1、reiterate 1、raises 2、lowers 2、latest 2026-11-20）；GradeDate
+  在列时同样正确；窗口外记录只计 latest 不计 count。
+- **怎么测**：桩 yfinance 模块（`sys.modules` 注入），upgrades_downgrades
+  用真 pandas DataFrame（索引版与列版各一）；全部离线。
+- **结果**：通过。
+- **真机验证（2026-11-28，/tmp venv，yfinance 1.8.0，as_of 2026-11-28）**：
+  NVDA count 25、down 9、lowers 16、latest 2026-11-12；MU 窗口内 0 条但
+  latest 2026-10-22（该票 30 天内确实无分析师动作，旧数滞后是真的）；
+  INTC count 22、down 4、lowers 19、latest 2026-11-12，与试点报告
+  “近 30 天目标价下调 19、上调 0”一致。
