@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-11-28T16:32:47Z",
+  "fetched_at": "2026-11-28T18:11:24Z",
   "source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
   "note": "共识只用 Yahoo/yfinance，不用 Parallel；TipRanks/MarketBeat/Zacks 不进管线。评级分布合计与 numberOfAnalystOpinions 口径可能不一致，原样并列，不调和。",
   "tickers": {
