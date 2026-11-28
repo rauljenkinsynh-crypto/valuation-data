@@ -1,0 +1,117 @@
+# 估值空间试点 — GitHub Actions 定时取数
+#
+# 本文件不含任何 key 值。FRED API key 只以 Secret 形式经环境变量传入脚本：
+#   FRED_API_KEY（只写名字，值由用户在仓库 Settings → Secrets → Actions 里加，
+#   目前未配；CSV 路径优先，缺 key 时 API 路径跳过、不阻塞其他源）。
+#
+# 定时（cron 一律 UTC；ET = UTC-5 为 EST、UTC-4 为 EDT）：
+#   - 每周二至周六 02:00 UTC = 周一至周五 21:00 EST / 22:00 EDT，
+#     美股收盘后，跑 price + consensus + valuations（当日收盘价与共识）。
+#   - 每周日 13:00 UTC = 08:00 EST / 09:00 EDT，
+#     跑 edgar + financials_edgartools + ownership + valuations
+#     （财报、edgartools 三表与内部人/机构持仓，每周一次）。
+#   - 每月 1 日 13:00 UTC，跑 fred + damodaran + valuations
+#     （Damodaran 隐含 ERP 每月更新一次；FRED DGS10 同步刷新）。
+#   每月 1 日若恰逢周日，周日与月度两趟都会跑（concurrency 排队串行，不冲突）。
+#   每次触发只跑当次对应的源（幂等）：各源独立写各自文件，任一源失败不阻塞其他源；
+#   未跑的源沿用上一次好值（valuations.json 里标 stale）。
+#
+# workflow_dispatch 可手动指定 sources（all 或逗号分隔，如 price,consensus,valuations）。
+# push 触发只限本文件本身有改动时（为首次运行）；只提交 data/ 目录。
+
+name: valuation-fetch
+
+on:
+  schedule:
+    - cron: "0 2 * * 2-6"    # 每交易日收盘后约 21:00 ET（price + consensus）
+    - cron: "0 13 * * 0"     # 每周日（edgar + financials_edgartools）
+    - cron: "0 13 1 * *"     # 每月 1 日（fred + damodaran）
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "要跑的源（all 或逗号分隔，如 price,consensus,valuations）"
+        required: false
+        default: "all"
+      reason:
+        description: "手动触发原因（备注用）"
+        required: false
+        default: ""
+  push:
+    paths:
+      - ".github/workflows/valuation-fetch.yml"
+
+permissions:
+  contents: write
+
+# 同一时间只跑一份取数，避免并发提交冲突；排队等前一份跑完，不取消。
+concurrency:
+  group: valuation-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --quiet yfinance edgartools==6.4.0
+
+      - name: Fetch sources
+        id: fetch
+        # 退出码：0 全成功；2 部分成功；1 全部失败（未配置的源不计入）。
+        # 即使部分失败也要继续提交已成功的源，所以先记下退出码再提交，
+        # 最后按原退出码结束，让本次运行的状态如实反映成功/失败。
+        # 定时触发按 cron 选源；手动触发用 inputs.sources；push 用 all。
+        run: |
+          set +e
+          SOURCES="${{ inputs.sources }}"
+          if [ -z "$SOURCES" ]; then
+            case "${{ github.event.schedule }}" in
+              "0 2 * * 2-6") SOURCES="price,consensus,valuations" ;;
+              "0 13 * * 0") SOURCES="edgar,financials_edgartools,ownership,valuations" ;;
+              "0 13 1 * *") SOURCES="fred,damodaran,valuations" ;;
+              *) SOURCES="all" ;;
+            esac
+          fi
+          echo "sources: $SOURCES"
+          python3 scripts/fetch_all.py --only "$SOURCES"
+          echo "fetch_exit=$?" >> "$GITHUB_OUTPUT"
+          set -e
+
+      - name: Commit data/ changes
+        # 只提交 data/ 目录；脚本与 workflow 本身的改动不由机器人提交。
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "data/ 无变化，无需提交。"
+          else
+            git commit -m "data: valuation fetch $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]"
+            git push
+          fi
+
+      - name: Upload data snapshot (artifact)
+        # 调试用：每次运行留一份 data/ 快照，失败时可直接下载看 status.json。
+        uses: actions/upload-artifact@v4
+        with:
+          name: valuation-data-${{ github.run_number }}
+          path: data/
+          retention-days: 30
+
+      - name: Report fetch exit code
+        # 如实收尾：部分/全部失败时让本次运行标红（红不是事故，是待修信号）。
+        run: |
+          echo "fetch exit code: ${{ steps.fetch.outputs.fetch_exit }}"
+          exit ${{ steps.fetch.outputs.fetch_exit }}
