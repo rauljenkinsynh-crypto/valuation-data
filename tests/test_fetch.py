@@ -416,6 +416,97 @@ class TestChartRateLimit(unittest.TestCase):
         self.assertEqual(out["2022-01-30"]["trade_date"], "2022-01-28")
 
 
+class _FakeConsensusTicker:
+    """fetch_consensus 测试用替身：info + recommendations + upgrades_downgrades。"""
+
+    def __init__(self, info, ud, rec=None):
+        self._info = info
+        self._ud = ud
+        self._rec = rec
+
+    @property
+    def info(self):
+        return self._info
+
+    @property
+    def recommendations(self):
+        return self._rec
+
+    @property
+    def upgrades_downgrades(self):
+        return self._ud
+
+
+class _FakeYFinanceConsensus:
+    """sys.modules['yfinance'] 的替身：Ticker 返回同一只假票。"""
+
+    def __init__(self, ticker):
+        self._ticker = ticker
+
+    def Ticker(self, symbol):
+        return self._ticker
+
+
+class TestConsensusUpgradesDowngrades(unittest.TestCase):
+    """共识上下调回归（2026-11-28 实测 bug）：yfinance 的 upgrades_downgrades 里
+    GradeDate 是索引不是列，旧代码 row.get("GradeDate") 永远取不到，线上三只票
+    全是 count 0、latest null；且 priceTargetAction 列名是小写，旧代码大写
+    取不到，raises/lowers 恒为 0。全部离线，不联网。"""
+
+    def tearDown(self):
+        sys.modules.pop("yfinance", None)
+
+    def _ud_frame(self, grade_as_index=True):
+        import pandas as pd
+        rows = [
+            # 窗口内（as_of 2026-11-28，窗口 2026-10-29 起）
+            ("2026-11-12 18:17:25", "Melius Research", "Hold", "Buy", "down", "Lowers", 185.0, 315.0),
+            ("2026-11-12 18:13:07", "DA Davidson", "Buy", "Buy", "main", "Lowers", 200.0, 300.0),
+            ("2026-11-05 10:00:00", "Test Firm", "Buy", "Buy", "reit", "Raises", 250.0, 220.0),
+            ("2026-11-20 09:30:00", "Test Firm", "Buy", "Hold", "up", "Raises", 260.0, 200.0),
+            # 窗口外（2026-10-22，早于窗口起点，只计 latest 不计 count）
+            ("2026-10-22 12:59:44", "Rosenblatt", "Buy", "Buy", "main", "Maintains", 1900.0, 1900.0),
+        ]
+        cols = ["Firm", "ToGrade", "FromGrade", "Action", "priceTargetAction",
+                "currentPriceTarget", "priorPriceTarget"]
+        if grade_as_index:
+            idx = pd.DatetimeIndex([pd.Timestamp(r[0]) for r in rows], name="GradeDate")
+            return pd.DataFrame([r[1:] for r in rows], index=idx, columns=cols)
+        df = pd.DataFrame(rows, columns=["GradeDate"] + cols)
+        df["GradeDate"] = pd.to_datetime(df["GradeDate"])
+        return df
+
+    def _run(self, ud):
+        info = {"currentPrice": 150.49, "targetMedianPrice": 240.0,
+                "targetMeanPrice": 242.43, "targetHighPrice": 425.0,
+                "targetLowPrice": 130.0, "numberOfAnalystOpinions": 59,
+                "recommendationKey": "buy"}
+        sys.modules["yfinance"] = _FakeYFinanceConsensus(
+            _FakeConsensusTicker(info, ud))
+        return market_mod.fetch_consensus("NVDA", as_of="2026-11-28")
+
+    def test_grade_date_from_index_counts_rows(self):
+        out = self._run(self._ud_frame(grade_as_index=True))
+        ud30 = out["upgrades_downgrades_30d"]
+        self.assertIsNotNone(ud30)
+        self.assertEqual(ud30["count"], 4)
+        self.assertEqual(ud30["up"], 1)
+        self.assertEqual(ud30["down"], 1)
+        self.assertEqual(ud30["maintain"], 1)
+        self.assertEqual(ud30["reiterate"], 1)
+        self.assertEqual(ud30["initiate"], 0)
+        self.assertEqual(ud30["price_target_raises"], 2)
+        self.assertEqual(ud30["price_target_lowers"], 2)
+        self.assertEqual(ud30["latest_record_date"], "2026-11-20")
+
+    def test_grade_date_as_column_still_works(self):
+        out = self._run(self._ud_frame(grade_as_index=False))
+        ud30 = out["upgrades_downgrades_30d"]
+        self.assertIsNotNone(ud30)
+        self.assertEqual(ud30["count"], 4)
+        self.assertEqual(ud30["latest_record_date"], "2026-11-20")
+
+
 class TestRetryAndStatus(unittest.TestCase):
     """重试上限与失败保留旧文件。"""
 

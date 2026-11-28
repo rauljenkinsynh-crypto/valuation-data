@@ -323,8 +323,14 @@ def fetch_consensus(symbol, as_of=None):
             n_pt_up = n_pt_down = 0
             latest = None
             count_30d = 0
-            for _, row in ud.iterrows():
+            for gd_idx, row in ud.iterrows():
+                # yfinance 的 upgrades_downgrades 里 GradeDate 是索引（DatetimeIndex），
+                # 不是列——旧代码用 row.get("GradeDate") 永远取不到，导致 count 恒为 0、
+                # latest_record_date 恒为 null（2026-11-28 实测：三只票本地均有 783–980 行，
+                # 但线上 consensus.json 里全是 count 0）。索引优先，列兜底。
                 gd = row.get("GradeDate")
+                if gd is None:
+                    gd = gd_idx
                 if gd is None:
                     continue
                 try:
@@ -347,9 +353,10 @@ def fetch_consensus(symbol, as_of=None):
                     n_reit += 1
                 elif action == "init":
                     n_init += 1
-                pt_action = str(row.get("PriceTargetAction") or "")
-                # yfinance 的 PriceTargetAction 字段名在不同版本里可能是 'PriceTargetAction'；
-                # 取不到时记 null，不猜。
+                # 列名在 yfinance 1.8.0 里是小写 priceTargetAction（旧代码写的大写
+                # PriceTargetAction 永远取不到，raises/lowers 恒为 0）；大小写都试。
+                pt_action = str(row.get("priceTargetAction")
+                                or row.get("PriceTargetAction") or "")
                 if pt_action.lower() == "raises":
                     n_pt_up += 1
                 elif pt_action.lower() == "lowers":
