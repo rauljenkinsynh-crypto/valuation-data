@@ -6,7 +6,7 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**41 项全部通过**（约 87 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**45 项全部通过**（约 88 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
 七只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot / hood、sndk、spcx、xe
 四只 2026-11-28 试点），只验证引擎复现试点结论，不代表 live 取数。
@@ -247,3 +247,25 @@ python3 -m unittest discover -s tests -v
   EV/Sales 地板 30% 加权——权重为 INTC 亏损路先例，试点未定义；当前分歧 38.5%，只给区间，
   权重未实际启用。
 - **集成后测试**：41 项全部通过（37 项原有 + 四只复现测试 4 项），见第 9 项。
+
+## 14. 管线日志：每源 [start] / 耗时（TestExecuteLogging，4 项）
+
+- **背景**：2026-11-28 全量重跑 run 46155737052（09:38 EST，7 只票）在 19 分 50 秒时
+  被工作流 `timeout-minutes: 20` 掐掉，日志只有 3 行——`fetch_all.py` 只在每源完成后
+  才 print，且无 flush、无 `-u`，Actions 非终端输出下是块缓冲，进度随进程被杀全丢，
+  死在哪只源、每源各花多久全无从查。超时值本身不动（20→60 的改动在工作流文件里，
+  走浏览器网页改）；本次只修日志。
+- **改了什么**：`scripts/fetch_all.py` 加 `log()` 助手（UTC 时间戳 + 内容，`flush=True`）；
+  `Pipeline.execute()` 里每个源开始前打 `[start] <源名>`，完成行改成带耗时秒数
+  （`[ok] price in 123.4s` / `[failed] … in …s: …` / `[blocked] … in …s: …`），
+  `[ok]` / `[failed]` / `[blocked]` 标记词不变；`main()` 开头加
+  `sys.stdout.reconfigure(line_buffering=True)`（try/except 包住，防旧解释器）。
+  重试、失败保留旧文件、退出码逻辑一律未动。
+- **测了什么**：`log()` 输出 `2026-11-28T…Z <内容>` 格式；`execute()` 对每个尝试的源
+  都打出 `[start]` 行且在同源完成行之前，完成行带 `in <数字>.<一位>s` 耗时（ok / failed /
+  blocked 三种结局各一测；failed 测用真实 retry 但退避归零，否则一次失败要等 2s+4s
+  真实退避）。
+- **怎么测**：monkeypatch 的 run 方法 + `contextlib.redirect_stdout` 捕获 stdout，
+  正则断言行格式；全部离线。
+- **结果**：通过。
+- **集成后测试**：45 项全部通过（41 项原有 + 本节 4 项）。

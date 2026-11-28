@@ -7,9 +7,12 @@ mu-pilot / intc-pilot），只用来验证引擎复现试点结论，不代表 l
 
 运行：cd <仓库根目录> && python3 -m unittest discover -s tests -v
 """
+import contextlib
 import datetime
+import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -26,6 +29,7 @@ import market as market_mod  # noqa: E402
 import rates as rates_mod  # noqa: E402
 import valuations as val_mod  # noqa: E402
 from fetch_all import Pipeline, SourceNotConfigured, retry  # noqa: E402
+import fetch_all as fetch_all_mod  # noqa: E402 - 测 log() 与 retry 打桩用模块级引用
 
 
 def _hide_scripts():
@@ -1028,6 +1032,68 @@ class TestPilotReproduce(unittest.TestCase):
         self.assertEqual(out["target_price"]["range"], [6.02, 11.75])
         self.assertIsNone(out["target_price"]["divergence_pct"])
         self.assertEqual(out["confidence"], "极低")
+
+
+class TestExecuteLogging(unittest.TestCase):
+    """管线日志（2026-11-28 run 46155737052 教训）：全量重跑 19 分 50 秒被
+    timeout-minutes: 20 掐掉，日志只有 3 行——旧代码只在每源完成后才 print，
+    且无 flush、无 -u，Actions 非终端输出下是块缓冲，进度随进程被杀全丢。
+    修复后每源开始前打 [start]、完成后打带耗时秒数的 [ok]/[failed]/[blocked]，
+    每行带 UTC 时间戳并 flush。全部离线：monkeypatch 的 run 方法 + 捕获 stdout。"""
+
+    def _capture_execute(self, pipe, sources):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = pipe.execute(sources)
+        return code, buf.getvalue()
+
+    def test_log_prints_utc_timestamp(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            fetch_all_mod.log("hello")
+        self.assertRegex(buf.getvalue(),
+                         r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z hello\n$")
+
+    def test_ok_lines_have_start_and_elapsed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            pipe.run_price = lambda: {"NVDA": {}}
+            pipe.run_consensus = lambda: {"tickers": {}}
+            code, out = self._capture_execute(pipe, ["price", "consensus"])
+        self.assertEqual(code, 0)
+        for name in ("price", "consensus"):
+            self.assertRegex(out, r"\[start\] %s" % name)
+            self.assertRegex(out, r"\[ok\] %s in \d+\.\ds" % name)
+            # [start] 在同源的 [ok] 之前
+            self.assertLess(out.index("[start] %s" % name),
+                            out.index("[ok] %s" % name))
+
+    def test_failed_line_has_elapsed(self):
+        # 真实 retry 但退避归零，否则一次失败要等 2s+4s 的真实退避。
+        orig_retry = fetch_all_mod.retry
+        fetch_all_mod.retry = lambda fn: orig_retry(fn, attempts=3, backoff_base=0,
+                                                    sleep_fn=lambda s: None)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                pipe = Pipeline(tmp)
+                pipe.run_price = lambda: (_ for _ in ()).throw(RuntimeError("no network"))
+                code, out = self._capture_execute(pipe, ["price"])
+        finally:
+            fetch_all_mod.retry = orig_retry
+        self.assertEqual(code, 1)
+        self.assertRegex(out, r"\[start\] price")
+        self.assertRegex(out, r"\[failed\] price in \d+\.\ds: .*no network")
+
+    def test_blocked_line_has_elapsed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            pipe.run_price = lambda: (_ for _ in ()).throw(
+                SourceNotConfigured("fetch_financials 模块尚未就位"))
+            code, out = self._capture_execute(pipe, ["price"])
+        self.assertEqual(code, 1)
+        self.assertEqual(pipe.status["sources"]["price"]["status"], "blocked")
+        self.assertRegex(out, r"\[start\] price")
+        self.assertRegex(out, r"\[blocked\] price in \d+\.\ds: .*尚未就位")
 
 
 if __name__ == "__main__":

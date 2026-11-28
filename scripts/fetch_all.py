@@ -84,6 +84,18 @@ def utcnow_iso():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def log(msg):
+    """带 UTC 时间戳的行日志，立即 flush。
+
+    背景：2026-11-28 全量重跑 run 46155737052 在 19 分 50 秒时被工作流
+    timeout-minutes: 20 掐掉，日志只有 3 行——旧代码只在每源完成后才 print，
+    且无 flush、无 -u，Actions 非终端输出下是块缓冲，进度随进程被杀全丢。
+    此后每源开始前打 [start]、完成后打带耗时的 [ok]/[failed]/[blocked]，
+    每行都 flush，main() 里另开行缓冲，双保险。
+    """
+    print("%s %s" % (utcnow_iso(), msg), flush=True)
+
+
 class SourceNotConfigured(Exception):
     """源未配置（依赖模块尚未就位，如 fetch_financials / fetch_ownership 未交付）：
     记 blocked，不重试、不计入退出码统计。"""
@@ -650,26 +662,29 @@ class Pipeline:
         attempted = failed = 0
         for name in sources:
             if name not in runners:
-                print("未知源：%s，跳过" % name)
+                log("未知源：%s，跳过" % name)
                 continue
+            log("[start] %s" % name)
+            started = time.monotonic()
             try:
                 ok, res = retry(runners[name])
             except SourceNotConfigured as exc:
                 # 未配置的源记 blocked，不计入退出码统计、不重试
                 self.mark(name, "blocked", error=str(exc))
-                print("[blocked] %s: %s" % (name, exc))
+                log("[blocked] %s in %.1fs: %s" % (name, time.monotonic() - started, exc))
                 continue
             attempted += 1
+            elapsed = time.monotonic() - started
             if ok:
                 extra = None
                 if name == "valuations" and isinstance(res, dict) and res.get("stale_inputs"):
                     extra = {"stale_inputs": res["stale_inputs"]}
                 self.mark(name, "ok", extra=extra)
-                print("[ok] %s" % name)
+                log("[ok] %s in %.1fs" % (name, elapsed))
             else:
                 failed += 1
                 self.mark(name, "failed", error=res)
-                print("[failed] %s: %s" % (name, res))
+                log("[failed] %s in %.1fs: %s" % (name, elapsed, res))
         # 未跑的源沿用上次 status 的条目（状态、last_ok、fetched_at 原样保留），
         # 否则每日只跑 price/consensus 的定时趟会把其他源从 status.json 里抹掉，
         # 空间会误判它们缺失。review_needed 同理沿用。
@@ -700,6 +715,12 @@ def parse_args(argv=None):
 
 
 def main(argv=None):
+    try:
+        # 行缓冲：每行日志写出即 flush，进程被超时掐掉时进度也不丢
+        #（旧解释器无 reconfigure 时忽略，不阻塞运行）。
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:  # noqa: BLE001 - 行缓冲只是加固，失败也不影响主流程
+        pass
     args = parse_args(argv)
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out_dir = args.out_dir or os.path.join(repo_root, "data")
