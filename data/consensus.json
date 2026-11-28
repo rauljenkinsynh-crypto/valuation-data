@@ -1,0 +1,232 @@
+{
+  "fetched_at": "2026-11-28T04:54:04Z",
+  "source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
+  "note": "共识只用 Yahoo/yfinance，不用 Parallel；TipRanks/MarketBeat/Zacks 不进管线。评级分布合计与 numberOfAnalystOpinions 口径可能不一致，原样并列，不调和。",
+  "tickers": {
+    "NVDA": {
+      "ticker": "NVDA",
+      "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
+      "as_of": "2026-11-28",
+      "price": 150.49,
+      "previous_close": 149.3,
+      "target": {
+        "mean": 242.4278,
+        "median": 240.0,
+        "high": 425.0,
+        "low": 130.0
+      },
+      "analysts": {
+        "count": 59,
+        "recommendation_key": "buy",
+        "recommendation_mean": 1.66667,
+        "average_rating": "1.7 - Buy"
+      },
+      "fifty_two_week": {
+        "high": 243.37,
+        "low": 124.5
+      },
+      "market_cap_usd": 3633882071040,
+      "forward_eps": 16.60528,
+      "trailing_eps": 9.31,
+      "beta_yahoo": 2.247,
+      "roe_yahoo": 1.17364,
+      "distribution": {
+        "0m": {
+          "strong_buy": 10,
+          "buy": 39,
+          "hold": 12,
+          "sell": 2,
+          "strong_sell": 0,
+          "total": 63
+        },
+        "-1m": {
+          "strong_buy": 10,
+          "buy": 49,
+          "hold": 2,
+          "sell": 1,
+          "strong_sell": 0,
+          "total": 62
+        },
+        "-2m": {
+          "strong_buy": 10,
+          "buy": 49,
+          "hold": 2,
+          "sell": 1,
+          "strong_sell": 0,
+          "total": 62
+        },
+        "-3m": {
+          "strong_buy": 9,
+          "buy": 48,
+          "hold": 2,
+          "sell": 1,
+          "strong_sell": 0,
+          "total": 60
+        }
+      },
+      "upgrades_downgrades_30d": {
+        "window_start": "2026-10-29",
+        "window_end": "2026-11-28",
+        "count": 0,
+        "up": 0,
+        "down": 0,
+        "maintain": 0,
+        "reiterate": 0,
+        "initiate": 0,
+        "price_target_raises": 0,
+        "price_target_lowers": 0,
+        "latest_record_date": null
+      }
+    },
+    "MU": {
+      "ticker": "MU",
+      "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
+      "as_of": "2026-11-28",
+      "price": 646.95,
+      "previous_close": 601.25,
+      "target": {
+        "mean": 1529.6888,
+        "median": 1540.0,
+        "high": 3000.0,
+        "low": 361.0
+      },
+      "analysts": {
+        "count": 45,
+        "recommendation_key": "strong_buy",
+        "recommendation_mean": 1.36735,
+        "average_rating": "1.4 - Strong Buy"
+      },
+      "fifty_two_week": {
+        "high": 1255.0,
+        "low": 221.69
+      },
+      "market_cap_usd": 734245748736,
+      "forward_eps": 204.98972,
+      "trailing_eps": 74.33,
+      "beta_yahoo": 2.398,
+      "roe_yahoo": 0.8826,
+      "distribution": {
+        "0m": {
+          "strong_buy": 8,
+          "buy": 36,
+          "hold": 5,
+          "sell": 0,
+          "strong_sell": 0,
+          "total": 49
+        },
+        "-1m": {
+          "strong_buy": 9,
+          "buy": 36,
+          "hold": 3,
+          "sell": 0,
+          "strong_sell": 1,
+          "total": 49
+        },
+        "-2m": {
+          "strong_buy": 9,
+          "buy": 36,
+          "hold": 3,
+          "sell": 0,
+          "strong_sell": 1,
+          "total": 49
+        },
+        "-3m": {
+          "strong_buy": 9,
+          "buy": 35,
+          "hold": 4,
+          "sell": 0,
+          "strong_sell": 0,
+          "total": 48
+        }
+      },
+      "upgrades_downgrades_30d": {
+        "window_start": "2026-10-29",
+        "window_end": "2026-11-28",
+        "count": 0,
+        "up": 0,
+        "down": 0,
+        "maintain": 0,
+        "reiterate": 0,
+        "initiate": 0,
+        "price_target_raises": 0,
+        "price_target_lowers": 0,
+        "latest_record_date": null
+      }
+    },
+    "INTC": {
+      "ticker": "INTC",
+      "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
+      "as_of": "2026-11-28",
+      "price": 57.4,
+      "previous_close": 54.47,
+      "target": {
+        "mean": 89.90698,
+        "median": 85.0,
+        "high": 160.0,
+        "low": 60.0
+      },
+      "analysts": {
+        "count": 43,
+        "recommendation_key": "hold",
+        "recommendation_mean": 2.5102,
+        "average_rating": "2.5 - Hold"
+      },
+      "fifty_two_week": {
+        "high": 142.35,
+        "low": 34.95
+      },
+      "market_cap_usd": 305080991744,
+      "forward_eps": 1.79046,
+      "trailing_eps": -2.35,
+      "beta_yahoo": 2.426,
+      "roe_yahoo": -0.0962,
+      "distribution": {
+        "0m": {
+          "strong_buy": 2,
+          "buy": 12,
+          "hold": 34,
+          "sell": 1,
+          "strong_sell": 0,
+          "total": 49
+        },
+        "-1m": {
+          "strong_buy": 1,
+          "buy": 11,
+          "hold": 36,
+          "sell": 1,
+          "strong_sell": 0,
+          "total": 49
+        },
+        "-2m": {
+          "strong_buy": 1,
+          "buy": 14,
+          "hold": 32,
+          "sell": 1,
+          "strong_sell": 1,
+          "total": 49
+        },
+        "-3m": {
+          "strong_buy": 1,
+          "buy": 13,
+          "hold": 32,
+          "sell": 1,
+          "strong_sell": 1,
+          "total": 48
+        }
+      },
+      "upgrades_downgrades_30d": {
+        "window_start": "2026-10-29",
+        "window_end": "2026-11-28",
+        "count": 0,
+        "up": 0,
+        "down": 0,
+        "maintain": 0,
+        "reiterate": 0,
+        "initiate": 0,
+        "price_target_raises": 0,
+        "price_target_lowers": 0,
+        "latest_record_date": null
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "fetched_at": "2026-11-28T04:54:16Z",
+  "source": "SEC EDGAR submissions 接口（data.sec.gov/submissions）",
+  "tickers": {
+    "NVDA": {
+      "latest_10k": {
+        "form": "10-K",
+        "filing_date": "2026-02-25",
+        "accession_number": "0001045810-26-000021",
+        "report_date": "2026-01-25",
+        "primary_document": "nvda-20260125.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm"
+      },
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-08-26",
+        "accession_number": "0001045810-26-000075",
+        "report_date": "2026-07-26",
+        "primary_document": "nvda-20260726.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-11-23",
+        "accession_number": "0001045810-26-000090",
+        "report_date": "2026-11-22",
+        "primary_document": "nvda-20261122.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm"
+      }
+    },
+    "MU": {
+      "latest_10k": {
+        "form": "10-K",
+        "filing_date": "2026-10-09",
+        "accession_number": "0000723125-26-000023",
+        "report_date": "2026-09-03",
+        "primary_document": "mu-20260903.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/mu-20260903.htm"
+      },
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-06-25",
+        "accession_number": "0000723125-26-000015",
+        "report_date": "2026-05-28",
+        "primary_document": "mu-20260528.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000015/mu-20260528.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-11-05",
+        "accession_number": "0001104659-26-123389",
+        "report_date": "2026-11-02",
+        "primary_document": "tm2629062d1_8k.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000110465926123389/tm2629062d1_8k.htm"
+      }
+    },
+    "INTC": {
+      "latest_10k": {
+        "form": "10-K",
+        "filing_date": "2026-01-23",
+        "accession_number": "0000050863-26-000011",
+        "report_date": "2025-12-27",
+        "primary_document": "intc-20251227.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm"
+      },
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-10-30",
+        "accession_number": "0000050863-26-000191",
+        "report_date": "2026-09-26",
+        "primary_document": "intc-20260926.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-10-29",
+        "accession_number": "0000050863-26-000188",
+        "report_date": "2026-10-29",
+        "primary_document": "intc-20261029.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/intc-20261029.htm"
+      }
+    }
+  }
+}

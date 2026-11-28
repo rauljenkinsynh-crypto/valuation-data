@@ -1,0 +1,316 @@
+# -*- coding: utf-8 -*-
+"""市场数据：Yahoo chart v8 现价与 beta、yfinance 共识与同业倍数。
+
+价格与 beta 只用标准库 urllib 走 chart v8（probe 已验证本机 200，无需 crumb/cookie）；
+共识与同业倍数用 yfinance（workflow pip 安装；本机须先装 yfinance 才能跑 consensus 源）。
+
+beta 算法与试点脚本一致：5 年周收益率对数回归（复权收盘价，优先 adjclose），
+对标 ^GSPC；周对数收益率按时间戳对齐后取交集，取较短一方的长度。
+"""
+import datetime
+import json
+import math
+import urllib.request
+
+CHROME_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                           "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"}
+CHART_URL = "https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval={interval}"
+SPX = "^GSPC"
+
+
+def _chart_json(symbol, rng, interval, timeout=60):
+    req = urllib.request.Request(CHART_URL.format(sym=symbol, rng=rng, interval=interval),
+                                 headers=CHROME_UA)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.status != 200:
+            raise ValueError("Yahoo chart HTTP %s: %s" % (resp.status, symbol))
+        return json.load(resp)
+
+
+def _closes(result):
+    """从 chart result 取 (timestamp, adjclose-or-close) 序列（去 None，按时间排序）。"""
+    ind = result.get("indicators", {})
+    quote = (ind.get("quote") or [{}])[0]
+    closes = quote.get("close") or []
+    adj = (ind.get("adjclose") or [{}])[0].get("adjclose") or []
+    ts = result.get("timestamp") or []
+    out = []
+    for i, t in enumerate(ts):
+        v = None
+        if i < len(adj) and adj[i] is not None:
+            v = adj[i]
+        elif i < len(closes) and closes[i] is not None:
+            v = closes[i]
+        if v is not None:
+            out.append((t, float(v)))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def _log_returns(series):
+    return [math.log(series[i + 1][1] / series[i][1]) for i in range(len(series) - 1)]
+
+
+def ols_beta(stock_returns, market_returns):
+    """OLS 回归 beta = Cov(stock, mkt) / Var(mkt)，同时返回相关系数与样本数。"""
+    n = min(len(stock_returns), len(market_returns))
+    if n < 10:
+        raise ValueError("beta 回归样本不足：n=%d" % n)
+    x = stock_returns[-n:]
+    y = market_returns[-n:]
+    mx = sum(x) / n
+    my = sum(y) / n
+    cov = sum((a - mx) * (b - my) for a, b in zip(x, y))
+    var_m = sum((b - my) ** 2 for b in y)
+    var_s = sum((a - mx) ** 2 for a in x)
+    if var_m == 0:
+        raise ValueError("市场收益率方差为 0，无法算 beta")
+    beta = cov / var_m
+    corr = cov / math.sqrt(var_m * var_s) if var_s else None
+    return {"beta": beta, "correlation": corr, "n": n}
+
+
+def fetch_price(symbol, as_of=None, timeout=60):
+    """取收盘价。
+
+    as_of 为 None 时取最新一根日线；给定 YYYY-MM-DD 时取该日及之前最后一根日线
+    （用于复现试点估值日 2026-11-27 的收盘价）。
+    返回 {"price", "date", "previous_close", "source"}；date 为该根日线的 UTC 日期。
+    """
+    doc = _chart_json(symbol, "1mo", "1d", timeout=timeout)
+    result = doc["chart"]["result"][0]
+    bars = _closes(result)
+    if not bars:
+        raise ValueError("Yahoo chart 无日线数据：%s" % symbol)
+    as_of_ts = None
+    if as_of:
+        d = datetime.date.fromisoformat(as_of)
+        as_of_ts = datetime.datetime(d.year, d.month, d.day, 23, 59, 59,
+                                     tzinfo=datetime.timezone.utc).timestamp()
+    eligible = [b for b in bars if as_of_ts is None or b[0] <= as_of_ts]
+    if not eligible:
+        raise ValueError("Yahoo chart 在 %s 之前无日线数据：%s" % (as_of, symbol))
+    ts, price = eligible[-1]
+    prev = eligible[-2][1] if len(eligible) >= 2 else None
+    date = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date().isoformat()
+    return {"price": price, "date": date, "previous_close": prev,
+            "source": "Yahoo chart v8 (query2.finance.yahoo.com/v8/finance/chart)"}
+
+
+def fetch_beta(symbol, as_of=None, timeout=90, freq="1wk", rng="5y"):
+    """5 年收益率对数回归 beta（对标 ^GSPC）。
+
+    freq="1wk" 为周频（基础口径，与试点一致）；freq="1mo" 为月频（MU 悲观情景
+    WACC 与交叉核对用）。as_of 给定时，只用截至日及之前的 K 线（复现试点口径）。
+    返回 {"beta", "correlation", "n", "as_of"}。
+    """
+    doc_s = _chart_json(symbol, rng, freq, timeout=timeout)
+    doc_m = _chart_json(SPX, rng, freq, timeout=timeout)
+    bars_s = _closes(doc_s["chart"]["result"][0])
+    bars_m = _closes(doc_m["chart"]["result"][0])
+    as_of_ts = None
+    if as_of:
+        d = datetime.date.fromisoformat(as_of)
+        as_of_ts = datetime.datetime(d.year, d.month, d.day, 23, 59, 59,
+                                     tzinfo=datetime.timezone.utc).timestamp()
+    if as_of_ts is not None:
+        bars_s = [b for b in bars_s if b[0] <= as_of_ts]
+        bars_m = [b for b in bars_m if b[0] <= as_of_ts]
+    # 按周对齐：取双方时间戳交集（周线时间戳基本一致；取交集后按时间排序）
+    map_m = dict(bars_m)
+    common_ts = sorted(set(t for t, _v in bars_s) & set(map_m))
+    s_aligned = [(t, dict(bars_s)[t]) for t in common_ts]
+    m_aligned = [(t, map_m[t]) for t in common_ts]
+    r = ols_beta(_log_returns(s_aligned), _log_returns(m_aligned))
+    return {"beta": r["beta"], "correlation": r["correlation"], "n": r["n"],
+            "freq": freq,
+            "as_of": as_of or datetime.datetime.fromtimestamp(
+                common_ts[-1], datetime.timezone.utc).date().isoformat()}
+
+
+def fetch_year_end_prices(symbol, year_end_dates, timeout=60):
+    """取若干财年年末收盘价（财年年末最后一个交易日及之前的最后一根日线）。
+
+    year_end_dates: ["2022-01-30", ...]。返回 {date: {"price", "trade_date"}}；
+    取不到的日期记 None（不编数）。
+    """
+    doc = _chart_json(symbol, "10y", "1d", timeout=timeout)
+    bars = _closes(doc["chart"]["result"][0])
+    out = {}
+    for end in year_end_dates:
+        d = datetime.date.fromisoformat(end)
+        ts = datetime.datetime(d.year, d.month, d.day, 23, 59, 59,
+                               tzinfo=datetime.timezone.utc).timestamp()
+        eligible = [b for b in bars if b[0] <= ts]
+        if not eligible:
+            out[end] = None
+            continue
+        t, price = eligible[-1]
+        out[end] = {"price": price,
+                    "trade_date": datetime.datetime.fromtimestamp(
+                        t, datetime.timezone.utc).date().isoformat()}
+    return out
+
+
+# ---------------- yfinance：共识与同业（lazy import，缺库时抛错由调用方记 failed） ----------------
+
+def _yf_ticker(symbol):
+    import yfinance as yf
+    return yf.Ticker(symbol)
+
+
+def fetch_consensus(symbol, as_of=None):
+    """yfinance 共识：目标价、分析师家数、评级、评级分布、近 30 天上下调。
+
+    as_of 为估值日（默认取数日）；30 天窗口为 [as_of-30 天, as_of]。
+    取不到的字段记 null，不编数。评级分布合计与 numberOfAnalystOpinions
+    口径可能不一致（试点已发现），原样并列，不调和。
+    """
+    tk = _yf_ticker(symbol)
+    info = tk.info or {}
+    if as_of:
+        as_of_d = datetime.date.fromisoformat(as_of)
+    else:
+        as_of_d = datetime.date.today()
+    out = {
+        "ticker": symbol,
+        "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
+        "as_of": as_of_d.isoformat(),
+        "price": info.get("currentPrice") or info.get("regularMarketPrice"),
+        "previous_close": info.get("previousClose"),
+        "target": {
+            "mean": info.get("targetMeanPrice"),
+            "median": info.get("targetMedianPrice"),
+            "high": info.get("targetHighPrice"),
+            "low": info.get("targetLowPrice"),
+        },
+        "analysts": {
+            "count": info.get("numberOfAnalystOpinions"),
+            "recommendation_key": info.get("recommendationKey"),
+            "recommendation_mean": info.get("recommendationMean"),
+            "average_rating": info.get("averageAnalystRating"),
+        },
+        "fifty_two_week": {"high": info.get("fiftyTwoWeekHigh"),
+                           "low": info.get("fiftyTwoWeekLow")},
+        "market_cap_usd": info.get("marketCap"),
+        "forward_eps": info.get("forwardEps"),
+        "trailing_eps": info.get("trailingEps"),
+        "beta_yahoo": info.get("beta"),
+        "roe_yahoo": info.get("returnOnEquity"),
+        "distribution": None,
+        "upgrades_downgrades_30d": None,
+    }
+    # 评级分布（当前周期 0m 与前 3 个月）
+    try:
+        rec = tk.recommendations
+        if rec is not None and len(rec) > 0:
+            dist = {}
+            for _, row in rec.iterrows():
+                period = str(row.get("period"))
+                dist[period] = {
+                    "strong_buy": _int_or_none(row.get("strongBuy")),
+                    "buy": _int_or_none(row.get("buy")),
+                    "hold": _int_or_none(row.get("hold")),
+                    "sell": _int_or_none(row.get("sell")),
+                    "strong_sell": _int_or_none(row.get("strongSell")),
+                }
+                vals = [v for v in dist[period].values() if v is not None]
+                dist[period]["total"] = sum(vals) if vals else None
+            out["distribution"] = dist
+    except Exception:
+        out["distribution"] = None
+    # 近 30 天上下调
+    try:
+        ud = tk.upgrades_downgrades
+        if ud is not None and len(ud) > 0:
+            start = as_of_d - datetime.timedelta(days=30)
+            n_up = n_down = n_main = n_reit = n_init = 0
+            n_pt_up = n_pt_down = 0
+            latest = None
+            count_30d = 0
+            for _, row in ud.iterrows():
+                gd = row.get("GradeDate")
+                if gd is None:
+                    continue
+                try:
+                    gd_date = gd.date() if hasattr(gd, "date") else datetime.date.fromisoformat(str(gd)[:10])
+                except Exception:
+                    continue
+                if latest is None or gd_date > datetime.date.fromisoformat(latest):
+                    latest = gd_date.isoformat()
+                if not (start <= gd_date <= as_of_d):
+                    continue
+                count_30d += 1
+                action = str(row.get("Action") or "").lower()
+                if action == "up":
+                    n_up += 1
+                elif action == "down":
+                    n_down += 1
+                elif action == "main":
+                    n_main += 1
+                elif action == "reit":
+                    n_reit += 1
+                elif action == "init":
+                    n_init += 1
+                pt_action = str(row.get("PriceTargetAction") or "")
+                # yfinance 的 PriceTargetAction 字段名在不同版本里可能是 'PriceTargetAction'；
+                # 取不到时记 null，不猜。
+                if pt_action.lower() == "raises":
+                    n_pt_up += 1
+                elif pt_action.lower() == "lowers":
+                    n_pt_down += 1
+            out["upgrades_downgrades_30d"] = {
+                "window_start": start.isoformat(), "window_end": as_of_d.isoformat(),
+                "count": count_30d, "up": n_up, "down": n_down, "maintain": n_main,
+                "reiterate": n_reit, "initiate": n_init,
+                "price_target_raises": n_pt_up, "price_target_lowers": n_pt_down,
+                "latest_record_date": latest,
+            }
+    except Exception:
+        out["upgrades_downgrades_30d"] = None
+    return out
+
+
+def fetch_peer_info(symbols):
+    """yfinance info 取同业倍数：forwardPE / enterpriseToEbitda / enterpriseToRevenue /
+    priceToBook / beta / returnOnEquity。
+
+    返回 {symbol: {"forward_pe", "ev_ebitda", "ev_sales", "pb", "price", "beta", "roe",
+    "fetched": True}}；单只失败记 {"fetched": False, "error": ...}，不阻塞其他只。
+    """
+    out = {}
+    for sym in symbols:
+        try:
+            info = _yf_ticker(sym).info or {}
+            out[sym] = {
+                "forward_pe": _float_or_none(info.get("forwardPE")),
+                "trail_pe": _float_or_none(info.get("trailingPE")),
+                "ev_ebitda": _float_or_none(info.get("enterpriseToEbitda")),
+                "ev_sales": _float_or_none(info.get("enterpriseToRevenue")),
+                "pb": _float_or_none(info.get("priceToBook")),
+                "price": _float_or_none(info.get("currentPrice") or info.get("regularMarketPrice")),
+                "beta": _float_or_none(info.get("beta")),
+                "roe": _float_or_none(info.get("returnOnEquity")),
+                "fetched": True,
+            }
+        except Exception as exc:  # noqa: BLE001 - 单只失败只记，不阻塞
+            out[sym] = {"fetched": False, "error": repr(exc)[:200]}
+    return out
+
+
+def _int_or_none(v):
+    try:
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            return None
+        return int(v)
+    except Exception:
+        return None
+
+
+def _float_or_none(v):
+    try:
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            return None
+        return float(v)
+    except Exception:
+        return None

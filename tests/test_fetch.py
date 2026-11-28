@@ -1,0 +1,613 @@
+# -*- coding: utf-8 -*-
+"""估值管线离线测试（Python 标准库 unittest，不联网）。
+
+fixture 说明：tests/fixtures/ 下每个文件头都注明“fixture，非真实数据”；
+test_pilot_reproduce 里的年报行取自三只试点报告公布的数（nvda-recalc /
+mu-pilot / intc-pilot），只用来验证引擎复现试点结论，不代表 live 取数。
+
+运行：cd <仓库根目录> && python3 -m unittest discover -s tests -v
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
+FIXTURES = os.path.join(HERE, "fixtures")
+STUBS = os.path.join(HERE, "stubs")
+sys.path.insert(0, SCRIPTS)
+
+import sec_edgar as edgar_mod  # noqa: E402
+import market as market_mod  # noqa: E402
+import rates as rates_mod  # noqa: E402
+import valuations as val_mod  # noqa: E402
+from fetch_all import Pipeline, SourceNotConfigured, retry  # noqa: E402
+
+
+def _hide_scripts():
+    """把 scripts/ 从 sys.path 全部移走（模拟依赖模块未就位），返回移走的份数。
+
+    真实模块已在 scripts/ 时，只 pop sys.modules 不足以模拟“未就位”，
+    因为 import 会从 scripts/ 重新找到它；须同时移走路径，import 才会失败。
+    """
+    n = 0
+    while SCRIPTS in sys.path:
+        sys.path.remove(SCRIPTS)
+        n += 1
+    return n
+
+
+def _restore_scripts(n):
+    for _ in range(n):
+        sys.path.insert(0, SCRIPTS)
+
+
+def load_fixture(name):
+    with open(os.path.join(FIXTURES, name), "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_fixture_text(name):
+    with open(os.path.join(FIXTURES, name), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def _row(end, rev, gp, op, net, ocf, capex, cash, debt, sh, eq=None, da=None):
+    fcf = (ocf - capex) if (ocf is not None and capex is not None) else None
+    return {"fiscal_year_end": end, "revenue": rev, "gross_profit": gp,
+            "operating_income": op, "net_income": net, "ocf": ocf,
+            "capex": capex, "fcf": fcf, "cash": cash, "debt": debt,
+            "shares_diluted": sh, "equity": eq, "depreciation_amortization": da,
+            "gross_margin": (gp / rev if gp is not None and rev else None),
+            "operating_margin": (op / rev if op is not None and rev else None),
+            "net_margin": (net / rev if net is not None and rev else None),
+            "revenue_yoy": None}
+
+
+def _qrow(end, fp, rev, gp, op, net, ocf, capex, cash, debt, sh):
+    r = _row(end, rev, gp, op, net, ocf, capex, cash, debt, sh)
+    r["period_end"] = end
+    r["fiscal_period"] = fp
+    del r["fiscal_year_end"]
+    return r
+
+
+class TestFallbackMapping(unittest.TestCase):
+    """回退映射表取数（probe 报告第 1 节铁律）。"""
+
+    def test_contract_revenue_and_productive_assets_capex(self):
+        doc = load_fixture("companyfacts_mini.json")
+        fin = edgar_mod.build_financials("MU", doc)
+        self.assertEqual(len(fin["annual"]), 2)
+        latest = fin["annual"][-1]
+        # Revenues 标签缺失 → 用 RevenueFromContractWithCustomerExcludingAssessedTax
+        self.assertEqual(latest["revenue"], 133188)
+        # PP&E 标签只有旧年 → 最新财年 Capex 用 PaymentsToAcquireProductiveAssets
+        self.assertEqual(latest["capex"], 30712)
+        # 上一年 PP&E 仍在役 → 用 PP&E
+        self.assertEqual(fin["annual"][0]["capex"], 15857)
+        # OCF 用 NetCashProvidedByUsedInOperatingActivities；现金用 CarryingValue 标签
+        self.assertEqual(latest["ocf"], 89675)
+        self.assertEqual(latest["cash"], 38364)
+        # 债务后备：无 LongTermDebtNoncurrent 时 LongTermDebt + DebtCurrent
+        self.assertEqual(latest["debt"], 3283)
+        self.assertEqual(fin["annual"][0]["debt"], 12093)
+        # FCF 与利润率由提取值算出
+        self.assertEqual(latest["fcf"], 58963)
+        self.assertAlmostEqual(latest["operating_margin"], 99340 / 133188, places=6)
+
+    def test_quarterly_picks_cumulative_and_prior_year(self):
+        doc = load_fixture("companyfacts_mini.json")
+        fin = edgar_mod.build_financials("MU", doc)
+        self.assertEqual(len(fin["quarterly"]), 2)
+        # 最新 10-Q 为累计值（2026-05-28，78,959），不是单季值
+        self.assertEqual(fin["quarterly"][1]["period_end"], "2026-05-28")
+        self.assertEqual(fin["quarterly"][1]["revenue"], 78959)
+        # 一年前同期 10-Q
+        self.assertEqual(fin["quarterly"][0]["period_end"], "2025-05-29")
+        self.assertEqual(fin["quarterly"][0]["revenue"], 26063)
+
+    def test_intc_cash_override(self):
+        # companyfacts 里缺 INTC FY2023 现金 → 用 assumptions.py 的 10-K 原文补丁 7,079
+        doc = {"facts": {"us-gaap": {
+            "RevenueFromContractWithCustomerExcludingAssessedTax": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 54228000000, "accn": "x"}]}},
+            "GrossProfit": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 21711000000, "accn": "x"}]}},
+            "OperatingIncomeLoss": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 93000000, "accn": "x"}]}},
+            "NetIncomeLoss": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 1689000000, "accn": "x"}]}},
+            "NetCashProvidedByUsedInOperatingActivities": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 11471000000, "accn": "x"}]}},
+            "PaymentsToAcquirePropertyPlantAndEquipment": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 25750000000, "accn": "x"}]}},
+            "DebtCurrent": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 2288000000, "accn": "x"}]}},
+            "LongTermDebtNoncurrent": {"units": {"USD": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 46978000000, "accn": "x"}]}},
+            "WeightedAverageNumberOfDilutedSharesOutstanding": {"units": {"shares": [
+                {"end": "2023-12-30", "filed": "2024-01-26", "form": "10-K", "fp": "FY",
+                 "fy": 2023, "start": "2023-01-01", "val": 4212000000, "accn": "x"}]}},
+        }}}
+        fin = edgar_mod.build_financials("INTC", doc)
+        self.assertEqual(fin["annual"][0]["cash"], 7079)
+        self.assertEqual(fin["annual"][0]["debt"], 49266)
+
+    def test_intc_da_subcomponent_tag_not_used(self):
+        # INTC 的 DepreciationAndAmortization 标签只有约 2 亿美元的分项值
+        # （不是折旧摊销合计），不进回退链；该字段应记 null，不编数。
+        doc = {"facts": {"us-gaap": {
+            "RevenueFromContractWithCustomerExcludingAssessedTax": {"units": {"USD": [
+                {"end": "2018-12-29", "filed": "2019-02-01", "form": "10-K", "fp": "FY",
+                 "fy": 2018, "start": "2018-01-01", "val": 70848000000, "accn": "x"}]}},
+            "DepreciationAndAmortization": {"units": {"USD": [
+                {"end": "2018-12-29", "filed": "2019-02-01", "form": "10-K", "fp": "FY",
+                 "fy": 2018, "start": "2018-01-01", "val": 200000000, "accn": "x"}]}},
+            "NetIncomeLoss": {"units": {"USD": [
+                {"end": "2018-12-29", "filed": "2019-02-01", "form": "10-K", "fp": "FY",
+                 "fy": 2018, "start": "2018-01-01", "val": 21119000000, "accn": "x"}]}},
+        }}}
+        fin = edgar_mod.build_financials("INTC", doc)
+        self.assertEqual(fin["annual"][0]["revenue"], 70848)
+        self.assertIsNone(fin["annual"][0]["depreciation_amortization"])
+
+
+class TestDivergenceRule(unittest.TestCase):
+    """目标价 30% 分歧规则：>30% 只给区间、不给单点；≤30% 给单点。"""
+
+    def test_divergence_pct(self):
+        self.assertAlmostEqual(val_mod.divergence_pct(257.75, 233.88), 0.1021, places=3)
+        self.assertAlmostEqual(val_mod.divergence_pct(84.49, 62.23), 0.3577, places=3)
+        self.assertAlmostEqual(val_mod.divergence_pct(50.33, 47.90), 0.0507, places=3)
+        # 边界：恰好 30% 给单点（规则是“超 30%”才只给区间）
+        self.assertAlmostEqual(val_mod.divergence_pct(130.0, 100.0), 0.30, places=6)
+        self.assertLessEqual(val_mod.divergence_pct(130.0, 100.0), 0.30)
+        self.assertGreater(val_mod.divergence_pct(130.01, 100.0), 0.30)
+        self.assertIsNone(val_mod.divergence_pct(None, 100.0))
+
+
+class TestDamodaranParse(unittest.TestCase):
+    """Damodaran home.htm 解析：先去标签再匹配日期与百分比。"""
+
+    def test_parse_ok(self):
+        html = load_fixture_text("damodaran_home_snippet.html")
+        out = rates_mod.parse_damodaran_home_html(html)
+        self.assertAlmostEqual(out["value"], 0.0441, places=4)
+        self.assertEqual(out["date"], "2026-11-01")
+        self.assertEqual(out["raw_date"], "November 1, 2026")
+
+    def test_parse_missing(self):
+        with self.assertRaises(ValueError):
+            rates_mod.parse_damodaran_home_html("<html><body>no erp here</body></html>")
+
+
+class TestFredParse(unittest.TestCase):
+    """FRED CSV 解析：取最后一行有数值的观测，'.' 视为缺失跳过。"""
+
+    def test_csv_ok(self):
+        text = load_fixture_text("fred_dgs10.csv")
+        out = rates_mod.parse_fred_csv(text)
+        self.assertEqual(out["date"], "2026-11-25")
+        self.assertAlmostEqual(out["value"], 0.0485, places=4)
+
+    def test_csv_all_missing(self):
+        with self.assertRaises(ValueError):
+            rates_mod.parse_fred_csv("DATE,DGS10\n2026-11-25,.\n2026-11-26,.\n")
+
+    def test_api_json_ok(self):
+        doc = {"observations": [{"date": "2026-11-25", "value": "4.85"},
+                                {"date": "2026-11-24", "value": "4.91"}]}
+        out = rates_mod.parse_fred_api_json(doc)
+        self.assertEqual(out["date"], "2026-11-25")
+        self.assertAlmostEqual(out["value"], 0.0485, places=4)
+        with self.assertRaises(ValueError):
+            rates_mod.parse_fred_api_json({"observations": [{"date": "2026-11-25", "value": "."}]})
+
+
+class TestBetaRegression(unittest.TestCase):
+    """beta 回归：股票收益恒为市场 2 倍时 beta=2.0、相关系数=1.0。"""
+
+    def test_beta_exact_two(self):
+        fx = load_fixture("weekly_returns.json")
+        r = market_mod.ols_beta(fx["stock_log_returns"], fx["market_log_returns"])
+        self.assertAlmostEqual(r["beta"], 2.0, places=9)
+        self.assertAlmostEqual(r["correlation"], 1.0, places=9)
+        self.assertEqual(r["n"], 12)
+
+    def test_beta_truncates_to_shorter(self):
+        # ols_beta 按尾部对齐：较长序列多出的部分须在头部（更早的日期），
+        # 尾部 12 个点与股票序列一一对应，beta 仍为 2.0。
+        stock = [0.02, -0.04, 0.03, 0.01, -0.02, 0.04, -0.01, 0.024, 0.016, -0.028, 0.006, 0.034]
+        market = [0.009, -0.004, 0.011,
+                  0.01, -0.02, 0.015, 0.005, -0.01, 0.02, -0.005, 0.012, 0.008, -0.014, 0.003, 0.017]
+        r = market_mod.ols_beta(stock, market)
+        self.assertAlmostEqual(r["beta"], 2.0, places=9)
+        self.assertEqual(r["n"], 12)
+
+    def test_beta_too_few_samples(self):
+        with self.assertRaises(ValueError):
+            market_mod.ols_beta([0.01] * 5, [0.01] * 5)
+
+
+class TestRetryAndStatus(unittest.TestCase):
+    """重试上限与失败保留旧文件。"""
+
+    def test_retry_succeeds_on_third_attempt(self):
+        calls = []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) < 3:
+                raise RuntimeError("boom")
+            return "ok"
+
+        ok, val = retry(flaky, attempts=3, backoff_base=0, sleep_fn=lambda s: None)
+        self.assertTrue(ok)
+        self.assertEqual(val, "ok")
+        self.assertEqual(len(calls), 3)
+
+    def test_retry_stops_after_max_attempts(self):
+        calls = []
+
+        def always_fail():
+            calls.append(1)
+            raise RuntimeError("boom")
+
+        ok, err = retry(always_fail, attempts=3, backoff_base=0, sleep_fn=lambda s: None)
+        self.assertFalse(ok)
+        self.assertIn("boom", err)
+        self.assertEqual(len(calls), 3)
+
+    def test_failed_source_keeps_old_file_and_marks_stale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            good = {"tickers": {"NVDA": {"price": 150.49}}}
+            with open(os.path.join(tmp, "consensus.json"), "w") as f:
+                json.dump(good, f)
+            pipe = Pipeline(tmp)
+            pipe.mark("consensus", "failed", error="boom")
+            entry = pipe.status["sources"]["consensus"]
+            self.assertEqual(entry["status"], "failed")
+            self.assertTrue(entry["stale"])
+            self.assertIsNone(entry["last_ok"])
+            with open(os.path.join(tmp, "consensus.json")) as f:
+                self.assertEqual(json.load(f), good)
+
+    def test_partial_run_keeps_other_sources_status(self):
+        # 只跑部分源时，未跑源的 status 条目沿用上次（否则每日只跑 price/consensus
+        # 的定时趟会把其他源从 status.json 里抹掉，空间误判它们缺失）。
+        with tempfile.TemporaryDirectory() as tmp:
+            prev_status = {"fetched_at": "2026-11-27T00:00:00Z", "sources": {
+                "price": {"status": "ok", "error": None,
+                          "fetched_at": "2026-11-27T00:00:00Z",
+                          "last_ok": "2026-11-27T00:00:00Z"},
+                "edgar": {"status": "ok", "error": None,
+                          "fetched_at": "2026-11-27T00:00:00Z",
+                          "last_ok": "2026-11-27T00:00:00Z"},
+            }, "review_needed": []}
+            with open(os.path.join(tmp, "status.json"), "w") as f:
+                json.dump(prev_status, f)
+            pipe = Pipeline(tmp)
+            pipe.run_price = lambda: {"NVDA": {}}
+            code = pipe.execute(["price"])
+            self.assertEqual(code, 0)
+            self.assertEqual(pipe.status["sources"]["price"]["status"], "ok")
+            self.assertEqual(pipe.status["sources"]["edgar"]["status"], "ok")
+            self.assertEqual(pipe.status["sources"]["edgar"]["last_ok"],
+                             "2026-11-27T00:00:00Z")
+
+    def test_exit_codes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pipe = Pipeline(tmp)
+            pipe.run_price = lambda: (_ for _ in ()).throw(RuntimeError("no network"))
+            code = pipe.execute(["price"])
+            self.assertEqual(code, 1)
+            pipe2 = Pipeline(tmp)
+            pipe2.run_price = lambda: {"NVDA": {}}
+            pipe2.run_consensus = lambda: (_ for _ in ()).throw(RuntimeError("no yfinance"))
+            code2 = pipe2.execute(["price", "consensus"])
+            self.assertEqual(code2, 2)
+
+
+class TestNoEdgarShadowing(unittest.TestCase):
+    """回归防护：scripts/ 里不许有 edgar.py——它会遮住 edgartools 的 import 名 edgar，
+    导致 fetch_financials/fetch_ownership 在管线里 import 失败（2026-11-28 集成实测）。
+    本地 EDGAR 取数模块改名 sec_edgar.py。"""
+
+    def test_no_edgar_py_in_scripts(self):
+        self.assertFalse(os.path.exists(os.path.join(SCRIPTS, "edgar.py")),
+                         "scripts/edgar.py 会遮住 edgartools 的 edgar 包，改名 sec_edgar.py")
+
+
+class TestEdgartoolsCallpoint(unittest.TestCase):
+    """financials_edgartools 调用点：按约定签名调 fetch_financials.fetch。"""
+
+    def test_stub_module_writes_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sys.path.insert(0, STUBS)
+            try:
+                pipe = Pipeline(tmp)
+                out = pipe.run_financials_edgartools()
+            finally:
+                sys.path.remove(STUBS)
+                sys.modules.pop("fetch_financials", None)
+            self.assertEqual(out["tickers"]["NVDA"]["annual"][0]["revenue"], 215938)
+            with open(os.path.join(tmp, "financials_edgartools.json")) as f:
+                saved = json.load(f)
+            self.assertEqual(saved["tickers"]["MU"]["quarterly"][0]["revenue"], 177837)
+
+    def test_missing_module_raises_not_configured(self):
+        sys.modules.pop("fetch_financials", None)
+        n = _hide_scripts()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                pipe = Pipeline(tmp)
+                with self.assertRaises(SourceNotConfigured):
+                    pipe.run_financials_edgartools()
+        finally:
+            _restore_scripts(n)
+            sys.modules.pop("fetch_financials", None)
+
+    def test_single_ticker_error_kept_without_blocking_others(self):
+        # 单只失败：error 记录原样保留，其他只照常写出，不抛错。
+        with tempfile.TemporaryDirectory() as tmp:
+            stub_dir = os.path.join(tmp, "stubmod")
+            os.mkdir(stub_dir)
+            with open(os.path.join(stub_dir, "fetch_financials.py"), "w") as f:
+                f.write("def fetch(tickers=('NVDA', 'MU', 'INTC')):\n"
+                        "    return {'NVDA': {'ticker': 'NVDA', 'annual': [{'revenue': 215938}], 'quarterly': []},\n"
+                        "            'MU': {'ticker': 'MU', 'error': 'edgartools timeout'},\n"
+                        "            'INTC': {'ticker': 'INTC', 'annual': [], 'quarterly': []}}\n")
+            sys.path.insert(0, stub_dir)
+            try:
+                pipe = Pipeline(os.path.join(tmp, "data"))
+                out = pipe.run_financials_edgartools()
+            finally:
+                sys.path.remove(stub_dir)
+                sys.modules.pop("fetch_financials", None)
+            self.assertEqual(out["tickers"]["NVDA"]["annual"][0]["revenue"], 215938)
+            self.assertEqual(out["tickers"]["MU"]["error"], "edgartools timeout")
+            self.assertEqual(out["tickers"]["INTC"]["annual"], [])
+
+
+class TestOwnershipCallpoint(unittest.TestCase):
+    """ownership 调用点：按约定签名调 fetch_ownership.fetch。"""
+
+    def test_stub_module_writes_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sys.path.insert(0, STUBS)
+            try:
+                pipe = Pipeline(tmp)
+                out = pipe.run_ownership()
+            finally:
+                sys.path.remove(STUBS)
+                sys.modules.pop("fetch_ownership", None)
+            # NVDA 正常记录：内部人交易与机构持仓齐全，每个数带日期与来源
+            nvda = out["tickers"]["NVDA"]
+            self.assertEqual(len(nvda["insider_trades"]), 2)
+            self.assertEqual(nvda["insider_trades"][0]["date"], "2026-11-20")
+            self.assertEqual(nvda["institutional_holdings"]["as_of"], "2026-09-30")
+            self.assertEqual(nvda["institutional_holdings"]["n_holders"], 5123)
+            self.assertEqual(nvda["institutional_holdings"]["top_holders"][0]["holder_name"],
+                             "Vanguard Group Inc")
+            # 被排除的管理人原样透传（空间展示覆盖缺口用）
+            self.assertEqual(nvda["institutional_holdings"]["excluded_holders"][0]["holder_name"],
+                             "State Street Corp")
+            self.assertEqual(nvda["fetched_at"], "2026-11-28T00:00:00Z")
+            # MU 取不到：两字段均为 null，不编数
+            self.assertIsNone(out["tickers"]["MU"]["insider_trades"])
+            self.assertIsNone(out["tickers"]["MU"]["institutional_holdings"])
+            # INTC 单只失败：error 字典原样保留，不抛错
+            self.assertIn("error", out["tickers"]["INTC"])
+            self.assertEqual(out["tickers"]["INTC"]["ticker"], "INTC")
+            # 落盘文件与返回值一致
+            with open(os.path.join(tmp, "ownership.json")) as f:
+                saved = json.load(f)
+            self.assertEqual(saved, out)
+            self.assertEqual(saved["source"], "edgartools 6.4.0 / SEC EDGAR（fetch_ownership.fetch）")
+
+    def test_missing_module_raises_not_configured(self):
+        sys.modules.pop("fetch_ownership", None)
+        n = _hide_scripts()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                pipe = Pipeline(tmp)
+                with self.assertRaises(SourceNotConfigured):
+                    pipe.run_ownership()
+        finally:
+            _restore_scripts(n)
+            sys.modules.pop("fetch_ownership", None)
+
+    def test_missing_module_is_blocked_not_counted(self):
+        # 模块未就位：execute 里记 blocked，不计入退出码统计——price 成功则退出码为 0。
+        sys.modules.pop("fetch_ownership", None)
+        n = _hide_scripts()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                pipe = Pipeline(tmp)
+                pipe.run_price = lambda: {"NVDA": {}}
+                code = pipe.execute(["ownership", "price"])
+        finally:
+            _restore_scripts(n)
+            sys.modules.pop("fetch_ownership", None)
+        self.assertEqual(code, 0)
+        self.assertEqual(pipe.status["sources"]["ownership"]["status"], "blocked")
+        self.assertEqual(pipe.status["sources"]["price"]["status"], "ok")
+
+    def test_module_error_marks_source_failed_without_blocking_others(self):
+        # 桩模块抛错时 execute 记 failed、退出码 2，同一批里其他源照常跑完。
+        with tempfile.TemporaryDirectory() as tmp:
+            stub_dir = os.path.join(tmp, "stubmod")
+            os.mkdir(stub_dir)
+            with open(os.path.join(stub_dir, "fetch_ownership.py"), "w") as f:
+                f.write("def fetch(tickers=('NVDA', 'MU', 'INTC')):\n"
+                        "    raise RuntimeError('edgartools boom')\n")
+            sys.path.insert(0, stub_dir)
+            try:
+                pipe = Pipeline(os.path.join(tmp, "data"))
+                pipe.run_price = lambda: {"NVDA": {}}
+                code = pipe.execute(["ownership", "price"])
+            finally:
+                sys.path.remove(stub_dir)
+                sys.modules.pop("fetch_ownership", None)
+            self.assertEqual(code, 2)
+            self.assertEqual(pipe.status["sources"]["ownership"]["status"], "failed")
+            self.assertEqual(pipe.status["sources"]["price"]["status"], "ok")
+            self.assertFalse(os.path.exists(os.path.join(tmp, "data", "ownership.json")))
+
+
+# ---------------- 试点复现：引擎输入取自试点报告公布的数 ----------------
+
+def _nvda_fin():
+    rows = [
+        _row("2022-01-30", 26914, 17475, 10041, 9752, 9108, 976, 1990, 10946, 2535, eq=26612, da=1174),
+        _row("2023-01-29", 26974, 15356, 4224, 4368, 5641, 1833, 3389, 10953, 2507, eq=22101, da=1544),
+        _row("2024-01-28", 60922, 44301, 32972, 29760, 28090, 1069, 7280, 9709, 2494, eq=42978, da=1508),
+        _row("2025-01-26", 130497, 97858, 81453, 72880, 64089, 3236, 8589, 8463, 24804, eq=79327, da=1864),
+        _row("2026-01-25", 215938, 153463, 130387, 120067, 102718, 6042, 10605, 8468, 24514, eq=157293, da=2843),
+    ]
+    q = [_qrow("2025-07-27", "Q2", 90805, None, 50078, 45197, 42779, 3122, 11639, 8466, 24571),
+         _qrow("2026-07-26", "Q2", 177837, None, 117270, 118010, 74421, 4434, 22443, 33366, 24338)]
+    return {"ticker": "NVDA", "annual": rows, "quarterly": q}
+
+
+def _mu_fin():
+    rows = [
+        _row("2019-08-29", 23406, 10702, 7376, 6313, 13189, 9780, 7152, None, 1143, eq=35881, da=5424),
+        _row("2020-09-03", 21435, 6552, 3003, 2687, 8306, 8223, 7624, 6157, 1131, eq=38996, da=5650),
+        _row("2021-09-02", 27705, 10423, 6283, 5861, 12468, 10030, 7763, 5968, 1141, eq=43933, da=6214),
+        _row("2022-09-01", 30758, 13898, 9702, 8687, 15181, 12067, 8262, 6123, 1122, eq=49907, da=7116),
+        _row("2023-08-31", 15540, -1416, -5745, -5833, 1559, 7676, 8577, 12327, 1093, eq=44120, da=7756),
+        _row("2024-08-29", 25111, 5613, 1304, 778, 8507, 8386, 7041, 11774, 1118, eq=45131, da=7780),
+        _row("2025-08-28", 37378, 14873, 9770, 8539, 17525, 15857, 9642, 12093, 1125, eq=54165, da=8352),
+        _row("2026-09-03", 133188, 107504, 99340, 84969, 89675, 30712, 38364, 3283, 1143, eq=138378, da=9503),
+    ]
+    q = [_qrow("2025-05-29", "Q3", 26063, 9819, 6116, 5338, 11795, 10199, 10163, 12972, 1123),
+         _qrow("2026-05-28", "Q3", 78959, 60457, 55589, 47268, 45702, 19602, 24995, 5722, 1142)]
+    return {"ticker": "MU", "annual": rows, "quarterly": q}
+
+
+def _intc_fin():
+    rows = [
+        _row("2021-12-25", 79024, 43815, 19456, 19868, 29456, 18733, 4827, 38101, 4090, eq=95391),
+        _row("2022-12-31", 63054, 26866, 2334, 8014, 15433, 24844, 11144, 42051, 4123, eq=101423),
+        _row("2023-12-30", 54228, 21711, 93, 1689, 11471, 25750, 7079, 49266, 4212, eq=105590),
+        _row("2024-12-28", 53101, 17345, -11678, -18756, 8288, 23944, 8249, 50011, 4280, eq=99270),
+        _row("2025-12-27", 52853, 18375, -2214, -267, 9697, 14646, 14265, 46585, 4530, eq=114281),
+    ]
+    q = [_qrow("2025-09-27", "Q3", 39179, 13432, -2794, 324, 5409, 11158, 11141, 46553, 4434),
+         _qrow("2026-09-26", "Q3", 46218, 18952, 1182, -11441, 13184, 10216, 21846, 50134, 5144)]
+    return {"ticker": "INTC", "annual": rows, "quarterly": q}
+
+
+def _rf_erp():
+    return ({"value": 0.0485, "date": "2026-11-25", "source": "FRED DGS10", "stale": False},
+            {"value": 0.0441, "date": "2026-11-01", "source": "Damodaran home.htm", "stale": False})
+
+
+class TestPilotReproduce(unittest.TestCase):
+    """引擎复现试点结论：输入取自试点报告，输出须与试点逐项一致（±0.02 美元/股）。"""
+
+    def test_nvda(self):
+        rf, erp = _rf_erp()
+        out = val_mod.compute_nvda(
+            150.49, "2026-11-27",
+            {"beta": 2.08, "correlation": 0.715, "n": 261, "freq": "1wk"},
+            {"beta_monthly_5y": {"beta": 2.44}, "beta_weekly_2y": {"beta": 2.04},
+             "beta_yahoo": 2.247},
+            rf, erp, 3633882.0,
+            {"AMD": 24.11, "AVGO": 16.16, "TSM": 15.09, "MU": 3.16},
+            {"AMD": 61.90, "AVGO": 29.21, "MU": 6.37},
+            _nvda_fin(),
+            {d: {"price": p} for d, p in
+             {"2022-01-30": 21.85, "2023-01-29": 19.74, "2024-01-28": 61.44,
+              "2025-01-26": 146.84, "2026-01-25": 184.41}.items()},
+            trailing_eps=9.31)
+        self.assertAlmostEqual(out["scenarios"]["base"]["ps"], 226.93, delta=0.02)
+        self.assertAlmostEqual(out["scenarios"]["optimistic"]["ps"], 421.48, delta=0.02)
+        self.assertAlmostEqual(out["scenarios"]["pessimistic"]["ps"], 105.60, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["dcf"], 257.75, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["multiple"], 233.88, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["single"], 245.81, delta=0.02)
+        self.assertIsNone(out["target_price"]["range"])
+        self.assertAlmostEqual(out["target_price"]["divergence_pct"], 0.1021, delta=0.001)
+        # PE-history：输入用 EDGAR 原始 10-K 股数（FY2024 为拆股前 2,494 百万股 ×10），
+        # 故中位数为 51.5 倍、历史口径目标价 770.22 美元/股；试点报告用拆股后重述值
+        # 25,070 百万股得 51.8 倍 / 774.71 美元/股，差额只在历史腿（权重为零），不影响目标价。
+        self.assertAlmostEqual(out["pe_history"]["median"], 51.5, delta=0.05)
+        self.assertAlmostEqual(out["target_price"]["hist_crosscheck"], 770.69, delta=0.05)
+        self.assertAlmostEqual(out["reverse_dcf"]["g5_revenue"], 0.194, delta=0.002)
+        self.assertAlmostEqual(out["reverse_dcf"]["g28_only"], 0.016, delta=0.002)
+        self.assertAlmostEqual(out["reverse_dcf"]["g28_only"], 0.016, delta=0.002)
+        self.assertEqual(out["confidence"], "低至中等")
+
+    def test_mu(self):
+        rf, erp = _rf_erp()
+        peers = {
+            "Samsung": {"forward_pe": 2.31, "trail_pe": None, "ev_ebitda": 3.03, "pb": 2.80, "roe": 0.4158},
+            "Hynix": {"forward_pe": 2.06, "trail_pe": None, "ev_ebitda": 3.21, "pb": 6.46, "roe": 0.9254},
+            "WDC": {"forward_pe": 7.34, "trail_pe": 10.27, "ev_ebitda": 17.26, "pb": 11.69, "roe": 1.2960},
+            "STX": {"forward_pe": 7.92, "trail_pe": 26.73, "ev_ebitda": 20.18, "pb": 33.91, "roe": 2.5935},
+            "SNDK": {"forward_pe": 2.38, "trail_pe": 5.46, "ev_ebitda": 4.35, "pb": 5.42, "roe": 1.4117},
+            "MU": {"roe": 0.8826, "forward_pe": 3.16},
+        }
+        out = val_mod.compute_mu(
+            646.95, "2026-11-27",
+            {"beta": 2.02, "correlation": 0.588, "n": 260, "freq": "1wk"},
+            {"beta": 2.32, "correlation": 0.580, "n": 59, "freq": "1mo"},
+            {"beta_weekly_2y": {"beta": 2.68}, "beta_yahoo": 2.398},
+            rf, erp, 734246.0, peers, _mu_fin(),
+            {d: {"price": p} for d, p in
+             {"2019-08-29": 44.67, "2020-09-03": 46.33, "2021-09-02": 73.99,
+              "2022-09-01": 57.31, "2023-08-31": 69.94, "2024-08-29": 95.57,
+              "2025-08-28": 122.00, "2026-09-03": 958.16}.items()})
+        self.assertAlmostEqual(out["multiple"]["base"], 55.17, delta=0.02)
+        self.assertAlmostEqual(out["normalized_eps"]["base"], 4.60, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["base"]["ps"], 74.74, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["optimistic"]["ps"], 82.14, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["pessimistic"]["ps"], 68.35, delta=0.02)
+        self.assertIsNone(out["target_price"]["single"])
+        self.assertEqual(out["target_price"]["range"], [62.23, 84.49])
+        self.assertAlmostEqual(out["target_price"]["divergence_pct"], 0.3577, delta=0.002)
+        self.assertAlmostEqual(out["target_price"]["hist"], 70.84, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evebitda_crosscheck"], 127.87, delta=0.05)
+        self.assertAlmostEqual(out["reverse_dcf"]["eps_implied"], 53.91, delta=0.02)
+        self.assertEqual(out["confidence"], "低")
+
+    def test_intc(self):
+        rf, erp = _rf_erp()
+        out = val_mod.compute_intc(
+            57.40, "2026-11-27",
+            {"beta": 1.68, "correlation": 0.499, "n": 261, "freq": "1wk"},
+            {"beta_monthly_5y": {"beta": 1.92}, "beta_weekly_2y": {"beta": 2.09},
+             "beta_yahoo": 2.426},
+            rf, erp, 305081.0, 2.87, _intc_fin())
+        self.assertAlmostEqual(out["sotp"]["base"]["ps"], 44.83, delta=0.02)
+        self.assertAlmostEqual(out["sotp"]["optimistic"]["ps"], 57.84, delta=0.02)
+        self.assertAlmostEqual(out["sotp"]["pessimistic"]["ps"], 31.83, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["base"]["ps"], 10.90, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["optimistic"]["ps"], 19.80, delta=0.02)
+        self.assertAlmostEqual(out["scenarios_dcf"]["pessimistic"]["ps"], 0.61, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["single"], 49.60, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["sotp"], 50.33, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["evs_floor"], 47.90, delta=0.02)
+        self.assertAlmostEqual(out["target_price"]["pb_floor"], 19.43, delta=0.02)
+        self.assertAlmostEqual(out["floors"]["ev_sales"]["ps"], 42.67, delta=0.02)
+        self.assertAlmostEqual(out["floors"]["tangible_book"]["ps"], 17.31, delta=0.02)
+        self.assertAlmostEqual(out["reverse_sotp"]["implied_ifs_success_prob"], 1.372, delta=0.005)
+        self.assertIsNone(out["target_price"]["range"])
+        self.assertEqual(out["confidence"], "低")
+
+
+if __name__ == "__main__":
+    unittest.main()
