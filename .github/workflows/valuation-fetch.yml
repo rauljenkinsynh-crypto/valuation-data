@@ -51,7 +51,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
     steps:
