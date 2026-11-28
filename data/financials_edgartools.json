@@ -1,10 +1,10 @@
 {
-  "fetched_at": "2026-11-28T05:32:07Z",
+  "fetched_at": "2026-11-28T05:57:21Z",
   "source": "edgartools 6.4.0 / SEC EDGAR（fetch_financials.fetch）",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
-      "fetched_at": "2026-11-28T05:31:46.052196Z",
+      "fetched_at": "2026-11-28T05:56:53.829406Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -116,7 +116,7 @@
     },
     "MU": {
       "ticker": "MU",
-      "fetched_at": "2026-11-28T05:31:51.853151Z",
+      "fetched_at": "2026-11-28T05:57:02.784071Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -228,7 +228,7 @@
     },
     "INTC": {
       "ticker": "INTC",
-      "fetched_at": "2026-11-28T05:31:59.463719Z",
+      "fetched_at": "2026-11-28T05:57:12.042752Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
