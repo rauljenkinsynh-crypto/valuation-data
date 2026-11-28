@@ -1,61 +1,61 @@
 {
-  "fetched_at": "2026-11-28T06:11:58Z",
+  "fetched_at": "2026-11-28T15:57:46Z",
   "valuation_date": null,
   "sources": {
     "price": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-11-28T06:18:39Z",
+      "status": "failed",
+      "error": "ValueError('beta 回归样本不足：n=4')",
+      "fetched_at": "2026-11-28T16:32:47Z",
       "last_ok": "2026-11-28T06:18:39Z",
       "stale": false
     },
     "consensus": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-11-28T06:18:40Z",
-      "last_ok": "2026-11-28T06:18:40Z",
+      "fetched_at": "2026-11-28T16:32:50Z",
+      "last_ok": "2026-11-28T16:32:50Z",
       "stale": false
     },
     "edgar": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-11-28T06:18:43Z",
-      "last_ok": "2026-11-28T06:18:43Z",
+      "fetched_at": "2026-11-28T16:32:53Z",
+      "last_ok": "2026-11-28T16:32:53Z",
       "stale": false
     },
     "fred": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-11-28T06:19:14Z",
-      "last_ok": "2026-11-28T06:19:14Z",
+      "fetched_at": "2026-11-28T16:33:23Z",
+      "last_ok": "2026-11-28T16:33:23Z",
       "stale": false
     },
     "damodaran": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-11-28T06:19:14Z",
-      "last_ok": "2026-11-28T06:19:14Z",
+      "fetched_at": "2026-11-28T16:33:23Z",
+      "last_ok": "2026-11-28T16:33:23Z",
       "stale": false
     },
     "valuations": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-11-28T06:19:16Z",
+      "status": "failed",
+      "error": "ValueError('SNDK 无现价：本次 price 源未跑且无上次 valuations.json')",
+      "fetched_at": "2026-11-28T16:33:36Z",
       "last_ok": "2026-11-28T06:19:16Z",
-      "stale": false
+      "stale": true
     },
     "financials_edgartools": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-11-28T06:19:43Z",
-      "last_ok": "2026-11-28T06:19:43Z",
+      "fetched_at": "2026-11-28T16:34:05Z",
+      "last_ok": "2026-11-28T16:34:05Z",
       "stale": false
     },
     "ownership": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-11-28T06:20:11Z",
-      "last_ok": "2026-11-28T06:20:11Z",
+      "fetched_at": "2026-11-28T16:34:40Z",
+      "last_ok": "2026-11-28T16:34:40Z",
       "stale": false
     }
   },

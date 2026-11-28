@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-11-28T06:18:40Z",
+  "fetched_at": "2026-11-28T16:32:50Z",
   "source": "SEC EDGAR submissions 接口（data.sec.gov/submissions）",
   "tickers": {
     "NVDA": {
@@ -78,6 +78,96 @@
         "report_date": "2026-10-29",
         "primary_document": "intc-20261029.htm",
         "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/intc-20261029.htm"
+      }
+    },
+    "HOOD": {
+      "latest_10k": {
+        "form": "10-K",
+        "filing_date": "2026-02-18",
+        "accession_number": "0001783879-26-000023",
+        "report_date": "2025-12-31",
+        "primary_document": "hood-20251231.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000023/hood-20251231.htm"
+      },
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-10-28",
+        "accession_number": "0001783879-26-000167",
+        "report_date": "2026-09-30",
+        "primary_document": "hood-20260930.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000167/hood-20260930.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-10-27",
+        "accession_number": "0001783879-26-000164",
+        "report_date": "2026-10-27",
+        "primary_document": "hood-20261027.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000164/hood-20261027.htm"
+      }
+    },
+    "SNDK": {
+      "latest_10k": {
+        "form": "10-K",
+        "filing_date": "2026-08-17",
+        "accession_number": "0001628280-26-057406",
+        "report_date": "2026-07-03",
+        "primary_document": "sndk-20260703.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026057406/sndk-20260703.htm"
+      },
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-10-30",
+        "accession_number": "0001628280-26-068601",
+        "report_date": "2026-10-02",
+        "primary_document": "sndk-20261002.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026068601/sndk-20261002.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-11-19",
+        "accession_number": "0001628280-26-075127",
+        "report_date": "2026-11-19",
+        "primary_document": "sndk-20261119.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026075127/sndk-20261119.htm"
+      }
+    },
+    "SPCX": {
+      "latest_10k": null,
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-10-22",
+        "accession_number": "0001628280-26-066880",
+        "report_date": "2026-09-30",
+        "primary_document": "spcx-20260930.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026066880/spcx-20260930.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-11-06",
+        "accession_number": "0001628280-26-071689",
+        "report_date": "2026-11-04",
+        "primary_document": "spcx-20261104.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026071689/spcx-20261104.htm"
+      }
+    },
+    "XE": {
+      "latest_10k": null,
+      "latest_10q": {
+        "form": "10-Q",
+        "filing_date": "2026-11-12",
+        "accession_number": "0001193125-26-456659",
+        "report_date": "2026-09-30",
+        "primary_document": "xe-20260930.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/2088896/000119312526456659/xe-20260930.htm"
+      },
+      "latest_8k": {
+        "form": "8-K",
+        "filing_date": "2026-11-12",
+        "accession_number": "0001193125-26-456633",
+        "report_date": "2026-11-12",
+        "primary_document": "xe-20261112.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/2088896/000119312526456633/xe-20261112.htm"
       }
     }
   }
