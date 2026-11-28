@@ -6,7 +6,7 @@
 python3 -m unittest discover -s tests -v
 ```
 
-最后一次全量运行：2026-11-28，**26 项全部通过**（约 18 秒）。fixtures 全部为
+最后一次全量运行：2026-11-28，**35 项全部通过**（约 87 秒）。fixtures 全部为
 人工构造的测试数据，文件头注明“fixture，非真实数据”；试点复现测试的输入取自
 三只试点报告公布的数（nvda-recalc / mu-pilot / intc-pilot），只验证引擎复现
 试点结论，不代表 live 取数。
@@ -145,4 +145,27 @@ python3 -m unittest discover -s tests -v
   price/consensus/valuations，会天天抹掉其他源，空间误判缺失。修复：写盘前把未跑源的
   上次条目原样并回；新增测试 `test_partial_run_kept_other_sources_status`。
   修复后全量重跑验证：status.json 8 源齐全（7 ok、FRED failed），目标价 headline 不变。
-- **集成后测试**：29 项全部通过（28 项 + 部分跑保留状态 1 项）。
+## 11. chart v8 限流修复（TestChartRateLimit，6 项）
+
+- **背景**：2026-11-28 Actions 首次运行，price 源在 GitHub 共享出口被 Yahoo
+  限流 429；同一趟共识源走 yfinance 正常，证明 yfinance 路在 Actions 里通。
+  修复在 `scripts/market.py`：`_chart_json` 做 host 轮换（query2 → query1 →
+  query2）+ 429/5xx 退避重试（3 次，5s/10s + 0–2s 抖动）+ 同趟缓存去重
+  （同一 (symbol, rng, interval) 只取一次，全趟 chart 请求从 23 次降到 17 次）；
+  chart 多次失败时 `fetch_price` / `fetch_beta` / `fetch_year_end_prices`
+  走 yfinance history 兜底，返回里 source 标明兜底路线。
+- **测了什么**：429 两次后成功（host 轮换顺序与退避时长断言）；404 一次即抛，
+  不重试；同一序列同趟只取一次；chart 一律 429 时现价、beta、年末价三路
+  均走 yfinance 兜底且 source 标明（beta 仍为 2.0，n=12）。
+- **怎么测**：桩 `urlopen`（429/404/成功）与桩 yfinance 模块（`sys.modules`
+  注入，history 返回最小替身）；全部离线。
+- **结果**：通过。
+- **真机 smoke（2026-11-28，/tmp venv，yfinance 1.8.0）**：把 `_chart_json`
+  强制 429 后，yfinance 兜底实测 NVDA 现价 150.49 美元（2026-11-27，与试点
+  一致）、5 年周 beta 2.0799（试点 2.08）、年末价 187.23 美元
+  （2026-01-23）；不强制 429 时 chart 路径给出的三个数与兜底完全一致
+  （beta 2.0799574 对 2.0799564），兜底与主路同源。
+  另注：年末价 187.23 美元与试点 fixture 的 184.41 美元差 1.5%，只影响
+  权重为零的历史 PE 腿；两路 live 数一致，以 live 数为准。
+
+- **集成后测试**：35 项全部通过（29 项 + 限流修复 6 项）。

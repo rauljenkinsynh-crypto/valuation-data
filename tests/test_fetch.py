@@ -7,11 +7,13 @@ mu-pilot / intc-pilot），只用来验证引擎复现试点结论，不代表 l
 
 运行：cd <仓库根目录> && python3 -m unittest discover -s tests -v
 """
+import datetime
 import json
 import os
 import sys
 import tempfile
 import unittest
+import urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.join(os.path.dirname(HERE), "scripts")
@@ -238,6 +240,180 @@ class TestBetaRegression(unittest.TestCase):
     def test_beta_too_few_samples(self):
         with self.assertRaises(ValueError):
             market_mod.ols_beta([0.01] * 5, [0.01] * 5)
+
+
+class _FakeResp:
+    """urlopen 返回的最小替身：status + json.load 能读的 read()。"""
+
+    def __init__(self, doc, status=200):
+        self._doc = doc
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return json.dumps(self._doc).encode("utf-8")
+
+
+class _FakeHist:
+    """yfinance history 返回的最小替身：index + 列访问 + empty。"""
+
+    def __init__(self, dates, closes, adjcloses=None):
+        self.index = dates
+        self._cols = {"Close": list(closes)}
+        if adjcloses is not None:
+            self._cols["Adj Close"] = list(adjcloses)
+        self.empty = len(dates) == 0
+
+    def __contains__(self, key):
+        return key in self._cols
+
+    def __getitem__(self, key):
+        return list(self._cols[key])
+
+
+class _FakeYFinance:
+    """sys.modules['yfinance'] 的替身：按 symbol 返回不同的 history。"""
+
+    def __init__(self, by_symbol):
+        self._by_symbol = by_symbol
+
+    def Ticker(self, symbol):
+        hist = self._by_symbol[symbol]
+
+        class _T:
+            def history(self, period=None, interval=None):
+                return hist
+
+        return _T()
+
+
+def _http_error(url, code):
+    return urllib.error.HTTPError(url, code, "err", {}, None)
+
+
+def _weekly_hist(log_returns, start_price=100.0):
+    """按对数收益率序列造 13 根周线（12 个收益点），供 beta 兜底测试用。"""
+    dates = [datetime.datetime(2026, 9, 7, tzinfo=datetime.timezone.utc)
+             + datetime.timedelta(weeks=i) for i in range(len(log_returns) + 1)]
+    closes = [start_price]
+    for r in log_returns:
+        import math
+        closes.append(closes[-1] * math.exp(r))
+    return _FakeHist(dates, closes)
+
+
+class TestChartRateLimit(unittest.TestCase):
+    """chart v8 限流修复（2026-11-28 Actions 首次运行 price 源 429）：host 轮换 +
+    429 退避重试 + 同趟缓存去重 + yfinance 兜底。全部离线，不联网。"""
+
+    def setUp(self):
+        market_mod._CHART_CACHE.clear()
+        self._orig_urlopen = urllib.request.urlopen
+
+    def tearDown(self):
+        urllib.request.urlopen = self._orig_urlopen
+        market_mod._CHART_CACHE.clear()
+        sys.modules.pop("yfinance", None)
+
+    def test_429_retries_with_host_rotation_then_succeeds(self):
+        canned = {"chart": {"result": [{"ok": True}]}}
+        urls = []
+        sleeps = []
+        calls = []
+
+        def flaky(req, timeout=None):
+            urls.append(req.full_url)
+            calls.append(1)
+            if len(calls) <= 2:
+                raise _http_error(req.full_url, 429)
+            return _FakeResp(canned)
+
+        urllib.request.urlopen = flaky
+        out = market_mod._chart_json("NVDA", "1mo", "1d", sleep_fn=sleeps.append)
+        self.assertEqual(out, canned)
+        self.assertEqual(len(calls), 3)
+        # host 轮换：query2 → query1 → query2；退避 5s/10s + 0–2s 抖动
+        self.assertIn("query2.finance.yahoo.com", urls[0])
+        self.assertIn("query1.finance.yahoo.com", urls[1])
+        self.assertIn("query2.finance.yahoo.com", urls[2])
+        self.assertEqual(len(sleeps), 2)
+        self.assertTrue(5.0 <= sleeps[0] < 7.0)
+        self.assertTrue(10.0 <= sleeps[1] < 12.0)
+
+    def test_404_fails_fast_without_retry(self):
+        calls = []
+
+        def not_found(req, timeout=None):
+            calls.append(1)
+            raise _http_error(req.full_url, 404)
+
+        urllib.request.urlopen = not_found
+        with self.assertRaises(urllib.error.HTTPError):
+            market_mod._chart_json("NVDA", "1mo", "1d", sleep_fn=lambda s: None)
+        self.assertEqual(len(calls), 1)
+
+    def test_cache_dedupes_same_series_within_run(self):
+        canned = {"chart": {"result": [{"ok": True}]}}
+        calls = []
+
+        def ok(req, timeout=None):
+            calls.append(1)
+            return _FakeResp(canned)
+
+        urllib.request.urlopen = ok
+        first = market_mod._chart_json("^GSPC", "5y", "1wk", sleep_fn=lambda s: None)
+        second = market_mod._chart_json("^GSPC", "5y", "1wk", sleep_fn=lambda s: None)
+        self.assertIs(first, second)
+        self.assertEqual(len(calls), 1)
+
+    def test_fetch_price_falls_back_to_yfinance_and_marks_source(self):
+        # chart 一律 429 → 走 yfinance history，source 标明兜底
+        def always_429(req, timeout=None):
+            raise _http_error(req.full_url, 429)
+
+        urllib.request.urlopen = always_429
+        dates = [datetime.datetime(2026, 11, 25, tzinfo=datetime.timezone.utc)
+                 + datetime.timedelta(days=i) for i in range(3)]
+        sys.modules["yfinance"] = _FakeYFinance(
+            {"NVDA": _FakeHist(dates, [100.0, 101.0, 102.0])})
+        out = market_mod.fetch_price("NVDA")
+        self.assertEqual(out["price"], 102.0)
+        self.assertEqual(out["date"], "2026-11-27")
+        self.assertEqual(out["previous_close"], 101.0)
+        self.assertIn("yfinance", out["source"])
+
+    def test_fetch_beta_falls_back_to_yfinance(self):
+        def always_429(req, timeout=None):
+            raise _http_error(req.full_url, 429)
+
+        urllib.request.urlopen = always_429
+        fx = load_fixture("weekly_returns.json")
+        sys.modules["yfinance"] = _FakeYFinance({
+            "NVDA": _weekly_hist(fx["stock_log_returns"]),
+            "^GSPC": _weekly_hist(fx["market_log_returns"]),
+        })
+        out = market_mod.fetch_beta("NVDA", freq="1wk", rng="5y")
+        self.assertAlmostEqual(out["beta"], 2.0, places=9)
+        self.assertEqual(out["n"], 12)
+        self.assertIn("yfinance", out["source"])
+
+    def test_year_end_prices_fall_back_to_yfinance(self):
+        def always_429(req, timeout=None):
+            raise _http_error(req.full_url, 429)
+
+        urllib.request.urlopen = always_429
+        dates = [datetime.datetime(2022, 1, 28, tzinfo=datetime.timezone.utc),
+                 datetime.datetime(2022, 1, 31, tzinfo=datetime.timezone.utc)]
+        sys.modules["yfinance"] = _FakeYFinance(
+            {"NVDA": _FakeHist(dates, [21.85, 22.0])})
+        out = market_mod.fetch_year_end_prices("NVDA", ["2022-01-30"])
+        self.assertEqual(out["2022-01-30"]["price"], 21.85)
+        self.assertEqual(out["2022-01-30"]["trade_date"], "2022-01-28")
 
 
 class TestRetryAndStatus(unittest.TestCase):
