@@ -1,10 +1,10 @@
 {
-  "fetched_at": "2026-11-28T20:42:17Z",
+  "fetched_at": "2026-11-29T21:06:14Z",
   "source": "edgartools 6.4.0 / SEC EDGAR（fetch_ownership.fetch）",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
-      "fetched_at": "2026-11-28T20:41:56.556675Z",
+      "fetched_at": "2026-11-29T21:05:41.040328Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -629,7 +629,7 @@
     },
     "MU": {
       "ticker": "MU",
-      "fetched_at": "2026-11-28T20:41:59.399737Z",
+      "fetched_at": "2026-11-29T21:05:45.033564Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -2394,7 +2394,7 @@
     },
     "INTC": {
       "ticker": "INTC",
-      "fetched_at": "2026-11-28T20:42:04.040604Z",
+      "fetched_at": "2026-11-29T21:05:49.945211Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -2563,7 +2563,7 @@
     },
     "HOOD": {
       "ticker": "HOOD",
-      "fetched_at": "2026-11-28T20:42:04.970269Z",
+      "fetched_at": "2026-11-29T21:05:50.763951Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -4100,7 +4100,7 @@
     },
     "SNDK": {
       "ticker": "SNDK",
-      "fetched_at": "2026-11-28T20:42:11.249448Z",
+      "fetched_at": "2026-11-29T21:06:02.780363Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -5277,7 +5277,7 @@
     },
     "SPCX": {
       "ticker": "SPCX",
-      "fetched_at": "2026-11-28T20:42:16.317298Z",
+      "fetched_at": "2026-11-29T21:06:12.548068Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -5530,7 +5530,7 @@
     },
     "XE": {
       "ticker": "XE",
-      "fetched_at": "2026-11-28T20:42:16.920894Z",
+      "fetched_at": "2026-11-29T21:06:13.646680Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
