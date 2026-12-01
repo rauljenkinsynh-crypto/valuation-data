@@ -1,6 +1,6 @@
 {
-  "fetched_at": "2026-11-29T21:06:14Z",
-  "valuation_date": "2026-11-27",
+  "fetched_at": "2026-12-01T18:33:45Z",
+  "valuation_date": "2026-12-01",
   "source": "本仓库 scripts/valuations.py（七只试点模型移植）；实时输入为现价与 beta，其余假设见 scripts/assumptions.py",
   "inputs": {
     "rf": {
@@ -20,40 +20,40 @@
     "NVDA": {
       "ticker": "NVDA",
       "method": "标准路 DCF",
-      "valuation_date": "2026-11-27",
-      "price": 150.49000549316406,
-      "price_date": "2026-11-27",
-      "price_source": "Yahoo chart v8（2026-11-27 收盘）",
+      "valuation_date": "2026-12-01",
+      "price": 156.8000030517578,
+      "price_date": "2026-12-01",
+      "price_source": "Yahoo chart v8",
       "beta": {
-        "beta": 2.0799572312553716,
-        "correlation": 0.7145825486942069,
-        "n": 260,
+        "beta": 2.0807730109455944,
+        "correlation": 0.7148838217355244,
+        "n": 261,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 2.436955127065614,
-          "correlation": 0.7562603695099515,
-          "n": 59,
+          "beta": 2.436771870937697,
+          "correlation": 0.7562956533827988,
+          "n": 60,
           "freq": "1mo",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-01"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 2.0400796867624296,
-          "correlation": 0.7231102765713493,
+          "beta": 2.0415610226346432,
+          "correlation": 0.7236023524569091,
           "n": 104,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": 2.247
       },
@@ -69,12 +69,12 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.14022611389836187,
-      "ke_blume": 0.12450949631190247,
-      "wacc_raw": 0.13939105878250338,
-      "wacc_blume": 0.12381321029300295,
+      "ke_raw": 0.14026208978270072,
+      "ke_blume": 0.12453360015440948,
+      "wacc_raw": 0.13946012547666478,
+      "wacc_blume": 0.12386495588494305,
       "wacc_estimated": false,
-      "market_cap_m": 3633882.07104,
+      "market_cap_m": 3786611.884032,
       "debt_m": 32371.0,
       "net_cash": {
         "cash": 29089.0,
@@ -88,12 +88,12 @@
       "shares_diluted_m": 24186.0,
       "scenarios": {
         "optimistic": {
-          "ps": 421.48,
-          "ps_raw": 421.4843751356657,
-          "ev": 10128661,
-          "eq": 10194021,
-          "tv": 15683365,
-          "wacc": 0.12381321029300295,
+          "ps": 421.25,
+          "ps_raw": 421.2457430507157,
+          "ev": 10122890,
+          "eq": 10188250,
+          "tv": 15676813,
+          "wacc": 0.12386495588494305,
           "growths": [
             0.7,
             0.4,
@@ -156,12 +156,12 @@
           ]
         },
         "base": {
-          "ps": 226.93,
-          "ps_raw": 226.9312220931339,
-          "ev": 5423199,
-          "eq": 5488559,
-          "tv": 8121978,
-          "wacc": 0.13939105878250338,
+          "ps": 226.78,
+          "ps_raw": 226.78497382193368,
+          "ev": 5419661,
+          "eq": 5485021,
+          "tv": 8117956,
+          "wacc": 0.13946012547666478,
           "growths": [
             0.55,
             0.3,
@@ -224,12 +224,12 @@
           ]
         },
         "pessimistic": {
-          "ps": 105.61,
-          "ps_raw": 105.60596879932858,
-          "ev": 2488826,
-          "eq": 2554186,
-          "tv": 3120388,
-          "wacc": 0.13939105878250338,
+          "ps": 105.55,
+          "ps_raw": 105.54688501883668,
+          "ev": 2487397,
+          "eq": 2552757,
+          "tv": 3118842,
+          "wacc": 0.13946012547666478,
           "growths": [
             0.3,
             0.15,
@@ -293,9 +293,9 @@
         }
       },
       "reverse_dcf": {
-        "g5_revenue": 0.1939639262447198,
-        "fcf5_cagr_at_solution": 0.17743853319161662,
-        "g28_only": 0.015621137024499965
+        "g5_revenue": 0.20306006270339527,
+        "fcf5_cagr_at_solution": 0.185825014842113,
+        "g28_only": 0.06043239391874178
       },
       "sensitivity": {
         "0.12": {
@@ -308,10 +308,10 @@
           "0.025": 248.41,
           "0.035": 248.41
         },
-        "0.1394": {
-          "0.015": 226.92,
-          "0.025": 226.92,
-          "0.035": 226.92
+        "0.1395": {
+          "0.015": 226.71,
+          "0.025": 226.71,
+          "0.035": 226.71
         },
         "0.14": {
           "0.015": 225.66,
@@ -340,10 +340,10 @@
           "0.025": 251.71,
           "0.035": 253.52
         },
-        "0.1394": {
-          "0.015": 227.68,
-          "0.025": 228.3,
-          "0.035": 229.03
+        "0.1395": {
+          "0.015": 227.46,
+          "0.025": 228.07,
+          "0.035": 228.8
         },
         "0.14": {
           "0.015": 226.36,
@@ -363,18 +363,18 @@
       },
       "peers": {
         "forward_pe": {
-          "AMD": 24.06928,
-          "AVGO": 16.161211,
-          "TSM": 15.090139,
-          "MU": 3.156012
+          "AMD": 26.1732,
+          "AVGO": 17.777817,
+          "TSM": 16.109772,
+          "MU": 3.5355422
         },
-        "median_forward_pe": 15.625,
+        "median_forward_pe": 16.945,
         "ev_ebitda": {
-          "AMD": 61.897,
-          "AVGO": 29.209,
-          "MU": 6.374
+          "AMD": 62.374,
+          "AVGO": 30.301,
+          "MU": 6.826
         },
-        "median_ev_ebitda": 29.21,
+        "median_ev_ebitda": 30.3,
         "note": "TSM 的 EV/EBITDA 在 Yahoo 上不可用（ADR 美元价与新台币财报币种口径不一致），不参与中位数"
       },
       "pe_history": {
@@ -393,68 +393,68 @@
           "2026-01-25": 37.65
         },
         "median": 51.49,
-        "current_ttm": 16.04,
+        "current_ttm": 16.84,
         "note": "FY2024 稀释股数用 EDGAR 原始 10-K 的 2,494 百万股（拆股前）×10 = 24,940 百万股；试点报告写 25,070 百万股（与 FY2023 拆股后重述值相同），历史市盈率中位数因此为 51.5 倍（试点 51.8 倍），历史口径目标价 770.69 美元/股（试点 774.71 美元/股）；历史腿权重为零，不影响目标价。"
       },
       "target_price": {
-        "dcf": 257.75,
-        "multiple": 233.88,
-        "evebitda_crosscheck": 514.66,
+        "dcf": 257.59,
+        "multiple": 253.63,
+        "evebitda_crosscheck": 533.77,
         "hist_crosscheck": 770.69,
         "eps_fy28e": 14.97,
-        "single": 245.81,
+        "single": 255.61,
         "range": null,
-        "divergence_pct": 0.10209427631350168,
-        "rule": "DCF 口径与倍数口径差 10.2%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
+        "divergence_pct": 0.015616838842620351,
+        "rule": "DCF 口径与倍数口径差 1.6%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
       },
       "confidence": "低至中等"
     },
     "MU": {
       "ticker": "MU",
       "method": "强周期路：正常化 EPS × PE（主法），DCF 辅助",
-      "valuation_date": "2026-11-27",
-      "price": 646.9500122070312,
-      "price_date": "2026-11-27",
+      "valuation_date": "2026-12-01",
+      "price": 721.7899780273438,
+      "price_date": "2026-12-01",
       "beta": {
-        "beta": 2.0184640362786723,
-        "correlation": 0.5877370217912763,
-        "n": 260,
+        "beta": 2.024797313316704,
+        "correlation": 0.5881217251507134,
+        "n": 261,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_monthly_5y": {
-        "beta": 2.3248804405243955,
-        "correlation": 0.579616347721719,
-        "n": 59,
+        "beta": 2.3281707493590176,
+        "correlation": 0.5796953201310989,
+        "n": 60,
         "freq": "1mo",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-01"
+        "as_of": "2026-12-01"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 2.3248804405243955,
-          "correlation": 0.579616347721719,
-          "n": 59,
+          "beta": 2.3281707493590176,
+          "correlation": 0.5796953201310989,
+          "n": 60,
           "freq": "1mo",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-01"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 2.6794570104394135,
-          "correlation": 0.6131212811562557,
+          "beta": 2.692967401519518,
+          "correlation": 0.6143705148509481,
           "n": 104,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": 2.398
       },
@@ -470,15 +470,15 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.13751426399988945,
-      "ke_blume": 0.12269255687992592,
-      "ke_month5": 0.15102722742712585,
-      "wacc_raw": 0.13687854261774882,
-      "wacc_blume": 0.12216064811875249,
-      "wacc_month5": 0.1502968599870743,
+      "ke_raw": 0.13779356151726666,
+      "ke_blume": 0.12287968621656867,
+      "ke_month5": 0.15117233004673267,
+      "wacc_raw": 0.1372211458503397,
+      "wacc_blume": 0.12240103814544358,
+      "wacc_month5": 0.15051579841836013,
       "wacc_estimated": false,
       "wacc_month5_estimated": false,
-      "market_cap_m": 734245.748736,
+      "market_cap_m": 818548.637696,
       "debt_m": 5179.0,
       "net_cash": {
         "cash": 38364.0,
@@ -546,13 +546,13 @@
       },
       "scenarios_dcf": {
         "optimistic": {
-          "ps": 82.15,
-          "ps_raw": 82.1539978708696,
-          "ev": 25628,
-          "eq": 93902,
-          "tv": 29267,
+          "ps": 82.11,
+          "ps_raw": 82.10589523523743,
+          "ev": 25573,
+          "eq": 93847,
+          "tv": 29210,
           "fcf0": 1933.4910180832399,
-          "wacc": 0.12216064811875249,
+          "wacc": 0.12240103814544358,
           "growths": [
             0.12,
             0.09,
@@ -579,13 +579,13 @@
           ]
         },
         "base": {
-          "ps": 74.75,
-          "ps_raw": 74.74923716559171,
-          "ev": 17164,
-          "eq": 85438,
-          "tv": 19131,
+          "ps": 74.71,
+          "ps_raw": 74.7092189286417,
+          "ev": 17119,
+          "eq": 85393,
+          "tv": 19083,
           "fcf0": 1668.0,
-          "wacc": 0.13687854261774882,
+          "wacc": 0.1372211458503397,
           "growths": [
             0.08,
             0.06,
@@ -612,13 +612,13 @@
           ]
         },
         "pessimistic": {
-          "ps": 68.33,
-          "ps_raw": 68.33378855616283,
-          "ev": 9832,
-          "eq": 78106,
-          "tv": 10517,
+          "ps": 68.32,
+          "ps_raw": 68.32087759699539,
+          "ev": 9817,
+          "eq": 78091,
+          "tv": 10502,
           "fcf0": 1228.8524999318997,
-          "wacc": 0.1502968599870743,
+          "wacc": 0.15051579841836013,
           "growths": [
             0.03,
             0.025,
@@ -646,10 +646,10 @@
         }
       },
       "reverse_dcf": {
-        "fcf0_implied": 65225,
-        "eps_implied": 53.91,
-        "opm_implied_median_rev": 2.356995163868213,
-        "opm_implied_current_rev": 0.544316734617672
+        "fcf0_implied": 73734,
+        "eps_implied": 60.15,
+        "opm_implied_median_rev": 2.6296552367860104,
+        "opm_implied_current_rev": 0.6072839578119958
       },
       "sensitivity": {
         "0.11": {
@@ -679,17 +679,17 @@
         }
       },
       "sensitivity_roic15": {
-        "0.13687854261774882": {
-          "0.015": 74.8,
-          "0.025": 74.84,
-          "0.035": 74.89
+        "0.1372211458503397": {
+          "0.015": 74.76,
+          "0.025": 74.8,
+          "0.035": 74.85
         }
       },
       "peers": {
-        "forward_pe_median": 2.3786135,
-        "forward_pe_core3_median": 2.3112648,
-        "trailing_pe_median": 9.583661,
-        "ev_ebitda_median": 4.345,
+        "forward_pe_median": 2.5238562,
+        "forward_pe_core3_median": 2.508173,
+        "trailing_pe_median": 11.601477,
+        "ev_ebitda_median": 4.585,
         "pb_median": 6.46,
         "note": "同业前瞻市盈率中位数是峰值盈利下的倍数，不可直接乘正常化 EPS（会把周期数两次），只作峰值证据"
       },
@@ -708,81 +708,82 @@
       },
       "pb_roe_regression": {
         "coef": [
-          1.1378,
-          5.3888
+          0.6639,
+          6.3076
         ],
-        "r2": 0.42,
+        "r2": 0.4146,
         "roe_norm": 0.16615564875886843,
         "roe_peak": 0.8826,
-        "pb_pred_norm": 2.033137865483614,
-        "pb_pred_peak": 5.893887691061045,
+        "pb_pred_norm": 1.7119979705242516,
+        "pb_pred_peak": 6.231071769893073,
         "bvps": 122.30687643627364,
-        "value_norm": 248.66674169161354,
-        "value_peak": 720.8629935598774
+        "value_norm": 209.38912424006088,
+        "value_peak": 762.1029250258649
       },
       "target_price": {
-        "dcf": 84.5,
-        "multiple": 62.22,
-        "hist": 74.79,
-        "evebitda_crosscheck": 127.79,
+        "dcf": 84.47,
+        "multiple": 62.24,
+        "hist": 74.81,
+        "evebitda_crosscheck": 131.16,
         "ebitda_norm": 13962,
         "da_median": 7780.0,
         "single": null,
         "range": [
-          62.22,
-          84.5
+          62.24,
+          84.47
         ],
-        "divergence_pct": 0.3580114214847016,
-        "rule": "DCF 口径与倍数口径差 35.8%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
+        "divergence_pct": 0.35727908045094503,
+        "rule": "DCF 口径与倍数口径差 35.7%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
-      "confidence": "低"
+      "confidence": "低",
+      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
     },
     "SNDK": {
       "ticker": "SNDK",
       "method": "强周期路：正常化 EPS × PE（主法），DCF 辅助",
-      "valuation_date": "2026-11-27",
-      "price": 85.36,
-      "price_date": "2026-11-27",
+      "valuation_date": "2026-12-01",
+      "price": 90.1050033569336,
+      "price_date": "2026-12-01",
       "beta": {
-        "beta": 2.6421719643922392,
-        "correlation": 0.43250877777564156,
-        "n": 93,
+        "beta": 3.1243544339242058,
+        "correlation": 0.5016242815394745,
+        "n": 94,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_monthly": {
-        "beta": 6.301643340631068,
-        "correlation": 0.5386723876253754,
-        "n": 20,
+        "beta": 6.300111010082955,
+        "correlation": 0.538032531270221,
+        "n": 21,
         "freq": "1mo",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-01"
+        "as_of": "2026-12-01"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 6.301643340631068,
-          "correlation": 0.5386723876253754,
-          "n": 20,
+          "beta": 6.300111010082955,
+          "correlation": 0.538032531270221,
+          "n": 21,
           "freq": "1mo",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-01"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 2.6421719643922392,
-          "correlation": 0.43250877777564156,
-          "n": 93,
+          "beta": 3.124440589278113,
+          "correlation": 0.50164147392751,
+          "n": 94,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": null
       },
@@ -798,15 +799,15 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.16501978362969774,
-      "ke_blume": 0.14112125503189749,
-      "ke_month": 0.3264024713218301,
-      "wacc_raw": 0.16501978362969774,
-      "wacc_blume": 0.14112125503189749,
-      "wacc_month": 0.3264024713218301,
+      "ke_raw": 0.18628403053605747,
+      "ke_blume": 0.15536830045915853,
+      "ke_month": 0.32633489554465833,
+      "wacc_raw": 0.18628403053605747,
+      "wacc_blume": 0.15536830045915853,
+      "wacc_month": 0.32633489554465833,
       "wacc_estimated": false,
       "wacc_month_estimated": false,
-      "market_cap_m": 97166.557184,
+      "market_cap_m": 102795.526144,
       "debt_m": 0.0,
       "net_cash": {
         "cash": 4762.0,
@@ -858,13 +859,13 @@
       },
       "scenarios_dcf": {
         "optimistic": {
-          "ps": 12.96,
-          "ps_raw": 12.95997519235203,
-          "ev": 9531,
-          "eq": 16070,
-          "tv": 10803,
+          "ps": 12.2,
+          "ps_raw": 12.20404924284499,
+          "ev": 8594,
+          "eq": 15133,
+          "tv": 9813,
           "fcf0": 824.4872275239893,
-          "wacc": 0.14112125503189749,
+          "wacc": 0.15536830045915853,
           "growths": [
             0.12,
             0.09,
@@ -891,13 +892,13 @@
           ]
         },
         "base": {
-          "ps": 9.26,
-          "ps_raw": 9.263258002968428,
-          "ev": 4947,
-          "eq": 11486,
-          "tv": 5450,
+          "ps": 8.79,
+          "ps_raw": 8.789365866700148,
+          "ev": 4360,
+          "eq": 10899,
+          "tv": 4828,
           "fcf0": 572.8420874024227,
-          "wacc": 0.16501978362969774,
+          "wacc": 0.18628403053605747,
           "growths": [
             0.08,
             0.06,
@@ -925,12 +926,12 @@
         },
         "pessimistic": {
           "ps": 4.36,
-          "ps_raw": 4.362332258946211,
+          "ps_raw": 4.362151122470475,
           "ev": -1130,
           "eq": 5409,
-          "tv": -1172,
+          "tv": -1173,
           "fcf0": -297.5,
-          "wacc": 0.3264024713218301,
+          "wacc": 0.32633489554465833,
           "growths": [
             0.03,
             0.025,
@@ -958,10 +959,10 @@
         }
       },
       "reverse_dcf": {
-        "fcf0_implied": 11498,
-        "eps_implied": 7.11,
-        "opm_implied_median_rev": 1.4805390268534293,
-        "opm_implied_current_rev": 0.5124999031615807
+        "fcf0_implied": 13821,
+        "eps_implied": 7.51,
+        "opm_implied_median_rev": 1.5628394328104431,
+        "opm_implied_current_rev": 0.5409888178866257
       },
       "sensitivity": {
         "0.12": {
@@ -974,10 +975,10 @@
           "0.025": 2.81,
           "0.035": 2.81
         },
-        "0.165": {
-          "0.015": 3.2,
-          "0.025": 3.2,
-          "0.035": 3.2
+        "0.186": {
+          "0.015": 3.44,
+          "0.025": 3.44,
+          "0.035": 3.44
         },
         "0.18": {
           "0.015": 3.38,
@@ -991,16 +992,16 @@
         }
       },
       "sensitivity_roic15": {
-        "0.16501978362969774": {
-          "0.015": 3.21,
-          "0.025": 3.21,
-          "0.035": 3.22
+        "0.18628403053605747": {
+          "0.015": 3.46,
+          "0.025": 3.46,
+          "0.035": 3.47
         }
       },
       "peers": {
-        "forward_pe_median": 3.156012,
-        "trailing_pe_median": 9.583661,
-        "ev_ebitda_median": 6.374,
+        "forward_pe_median": 3.5355422,
+        "trailing_pe_median": 11.601477,
+        "ev_ebitda_median": 6.826,
         "pb_median": 6.46,
         "note": "同业前瞻市盈率中位数是峰值盈利下的倍数，不可直接乘正常化 EPS（会把周期数两次），只作峰值证据"
       },
@@ -1013,72 +1014,73 @@
       },
       "pb_roe_regression": {
         "coef": [
-          -2.16,
-          9.9082
+          -3.0489,
+          11.5197
         ],
-        "r2": 0.9119,
+        "r2": 0.9013,
         "roe_norm": 0.07512756603224699,
         "roe_peak": 1.41174,
-        "pb_pred_norm": -1.4156244157489968,
-        "pb_pred_peak": 11.827865457132862,
+        "pb_pred_norm": -2.1834948126505127,
+        "pb_pred_peak": 13.213906769780191,
         "bvps": 13.433498378009219,
-        "value_norm": -19.016788292834395,
-        "value_peak": 158.88961143370557
+        "value_norm": -29.331974024132204,
+        "value_peak": 177.50899515900724
       },
       "target_price": {
-        "dcf": 10.79,
+        "dcf": 10.43,
         "multiple": 0.34,
         "hist": 0.08,
-        "evebitda_crosscheck": 7.51,
+        "evebitda_crosscheck": 7.75,
         "ebitda_norm": 229,
         "da_median": 193.5,
         "single": null,
         "range": [
           0.34,
-          10.79
+          10.43
         ],
-        "divergence_pct": 30.735294117647054,
-        "rule": "DCF 口径与倍数口径差 3073.5%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
+        "divergence_pct": 29.67647058823529,
+        "rule": "DCF 口径与倍数口径差 2967.6%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
       "confidence": "低",
-      "notes": "历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径；净现金含 1,777 百万美元有价权益证券（3 年锁定期，变现受限），剔除则 DCF 基础价值低约 1.44 美元/股。"
+      "notes": "历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径；净现金含 1,777 百万美元有价权益证券（3 年锁定期，变现受限），剔除则 DCF 基础价值低约 1.44 美元/股。",
+      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
     },
     "INTC": {
       "ticker": "INTC",
       "method": "亏损路：SOTP（主法），DCF 只当情景",
-      "valuation_date": "2026-11-27",
-      "price": 57.400001525878906,
-      "price_date": "2026-11-27",
+      "valuation_date": "2026-12-01",
+      "price": 61.974998474121094,
+      "price_date": "2026-12-01",
       "beta": {
-        "beta": 1.6768652067288983,
-        "correlation": 0.4991782312405333,
-        "n": 260,
+        "beta": 1.681474691824405,
+        "correlation": 0.4998979078108653,
+        "n": 261,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 2.184937222846264,
-          "correlation": 0.49562520414521616,
-          "n": 59,
+          "beta": 2.1881975861529317,
+          "correlation": 0.49586376967823,
+          "n": 60,
           "freq": "1mo",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-01"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 2.0738868468287013,
-          "correlation": 0.4815737167468128,
+          "beta": 2.106439694816483,
+          "correlation": 0.4938143316930516,
           "n": 104,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": 2.426
       },
@@ -1094,12 +1096,12 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.1224497556167444,
-      "ke_blume": 0.11259933626321875,
-      "wacc": 0.11129996227991301,
-      "wacc_blume": 0.10283980216472932,
+      "ke_raw": 0.12265303390945625,
+      "ke_blume": 0.1127355327193357,
+      "wacc": 0.11219367237920927,
+      "wacc_blume": 0.10358585246395893,
       "wacc_estimated": false,
-      "market_cap_m": 305080.991744,
+      "market_cap_m": 329503.408128,
       "debt_m": 50134.0,
       "net_cash": {
         "cash": 21846.0,
@@ -1148,34 +1150,34 @@
       "sotp": {
         "optimistic": {
           "prod_ev": 309446,
-          "ifs_ev": 32163,
+          "ifs_ev": 32544,
           "all_other": 6095,
-          "corp_pv": 29650,
-          "ev": 318055,
-          "eq": 307413,
-          "ps": 57.84
+          "corp_pv": 29413,
+          "ev": 318672,
+          "eq": 308030,
+          "ps": 57.95
         },
         "base": {
           "prod_ev": 253184,
-          "ifs_ev": 19298,
+          "ifs_ev": 19526,
           "all_other": 6095,
-          "corp_pv": 29650,
-          "ev": 248927,
-          "eq": 238285,
-          "ps": 44.83
+          "corp_pv": 29413,
+          "ev": 249391,
+          "eq": 238749,
+          "ps": 44.92
         },
         "pessimistic": {
           "prod_ev": 196920,
-          "ifs_ev": 6433,
+          "ifs_ev": 6509,
           "all_other": 6095,
-          "corp_pv": 29650,
-          "ev": 179798,
-          "eq": 169156,
-          "ps": 31.83
+          "corp_pv": 29413,
+          "ev": 180111,
+          "eq": 169469,
+          "ps": 31.88
         }
       },
-      "ifs_success_ev": 64326.47000000001,
-      "gfs_ev_sales": 2.873,
+      "ifs_success_ev": 65087.73,
+      "gfs_ev_sales": 2.907,
       "floors": {
         "ev_sales": {
           "multiple": 4.0,
@@ -1190,12 +1192,12 @@
       },
       "scenarios_dcf": {
         "optimistic": {
-          "ps": 19.83,
-          "ps_raw": 19.834746799657967,
-          "ev": 118193,
-          "eq": 105422,
-          "tv": 168942,
-          "wacc": 0.11129996227991301,
+          "ps": 19.61,
+          "ps_raw": 19.606829835000397,
+          "ev": 116981,
+          "eq": 104210,
+          "tv": 167596,
+          "wacc": 0.11219367237920927,
           "growths": [
             0.12,
             0.1,
@@ -1258,12 +1260,12 @@
           ]
         },
         "base": {
-          "ps": 10.92,
-          "ps_raw": 10.920860395260508,
-          "ev": 70815,
-          "eq": 58044,
-          "tv": 107664,
-          "wacc": 0.11129996227991301,
+          "ps": 10.78,
+          "ps_raw": 10.780110266826993,
+          "ev": 70067,
+          "eq": 57296,
+          "tv": 106806,
+          "wacc": 0.11219367237920927,
           "growths": [
             0.08,
             0.07,
@@ -1326,12 +1328,12 @@
           ]
         },
         "pessimistic": {
-          "ps": 0.62,
-          "ps_raw": 0.6159533541172523,
-          "ev": 16045,
-          "eq": 3274,
-          "tv": 44100,
-          "wacc": 0.11129996227991301,
+          "ps": 0.57,
+          "ps_raw": 0.568284018128153,
+          "ev": 15791,
+          "eq": 3020,
+          "tv": 43748,
+          "wacc": 0.11219367237920927,
           "growths": [
             0.03,
             0.02,
@@ -1395,15 +1397,15 @@
         }
       },
       "reverse_sotp": {
-        "ev_now": 317852,
-        "implied_prod_plus_ifs": 341407,
-        "implied_ifs_ev_at_design_4_5x": 88223,
-        "implied_ifs_success_prob": 1.3714922873852804,
-        "implied_design_ev_sales_at_p30": 5.725055835624134,
-        "implied_design_ev_sales_at_success": 4.92473361675916
+        "ev_now": 342274,
+        "implied_prod_plus_ifs": 365593,
+        "implied_ifs_ev_at_design_4_5x": 112409,
+        "implied_ifs_success_prob": 1.7270458138666893,
+        "implied_design_ev_sales_at_p30": 6.150874866796746,
+        "implied_design_ev_sales_at_success": 5.341081379069466
       },
       "reverse_dcf": {
-        "g5_revenue": 0.5034701070498522,
+        "g5_revenue": 0.5244625191177175,
         "fcf5_cagr_at_solution": null
       },
       "sensitivity": {
@@ -1417,10 +1419,10 @@
           "0.025": 12.94,
           "0.035": 12.94
         },
-        "0.1113": {
-          "0.015": 10.92,
-          "0.025": 10.92,
-          "0.035": 10.92
+        "0.1122": {
+          "0.015": 10.78,
+          "0.025": 10.78,
+          "0.035": 10.78
         },
         "0.12": {
           "0.015": 9.65,
@@ -1439,63 +1441,64 @@
         }
       },
       "sensitivity_roic15": {
-        "0.11129996227991301": {
-          "0.015": 11.2,
-          "0.025": 11.44,
-          "0.035": 11.75
+        "0.11219367237920927": {
+          "0.015": 11.05,
+          "0.025": 11.28,
+          "0.035": 11.57
         }
       },
       "target_price": {
-        "sotp": 50.32,
-        "sotp_optimistic": 64.92,
-        "sotp_pessimistic": 35.73,
+        "sotp": 50.43,
+        "sotp_optimistic": 65.06,
+        "sotp_pessimistic": 35.79,
         "evs_floor": 47.9,
         "pb_floor": 19.43,
-        "single": 49.59,
+        "single": 49.67,
         "range": null,
-        "divergence_pct": 0.05059348227710242,
-        "rule": "SOTP 口径与 EV/Sales 地板口径差 5.1%（以较小值为基数），≤ 30% 阈值，按 SOTP 70% + EV/Sales 地板 30% 加权（有形账面价值地板为下限，不参与加权）"
+        "divergence_pct": 0.052702637160103684,
+        "rule": "SOTP 口径与 EV/Sales 地板口径差 5.3%（以较小值为基数），≤ 30% 阈值，按 SOTP 70% + EV/Sales 地板 30% 加权（有形账面价值地板为下限，不参与加权）"
       },
       "confidence": "低",
-      "notes": "托管股份衍生负债 13,705 百万美元（2026-09-26）基础处理是不当作债务扣除（托管股份已计入股数 5,315 百万股）；反向处理低 2.58 美元/股。132 百万股未释放托管股份按现价计约 7,577 百万美元，与负债账面值差额约 6,128 百万美元未解。"
+      "notes": "托管股份衍生负债 13,705 百万美元（2026-09-26）基础处理是不当作债务扣除（托管股份已计入股数 5,315 百万股）；反向处理低 2.58 美元/股。132 百万股未释放托管股份按现价计约 7,577 百万美元，与负债账面值差额约 6,128 百万美元未解。",
+      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
     },
     "HOOD": {
       "ticker": "HOOD",
       "method": "标准路 DCF",
-      "valuation_date": "2026-11-27",
-      "price": 67.91999816894531,
-      "price_date": "2026-11-27",
-      "price_source": "Yahoo chart v8（2026-11-27 收盘）",
+      "valuation_date": "2026-12-01",
+      "price": 74.93000030517578,
+      "price_date": "2026-12-01",
+      "price_source": "Yahoo chart v8",
       "beta": {
-        "beta": 2.1740106829307604,
-        "correlation": 0.5565953387926517,
-        "n": 260,
+        "beta": 2.1796577504590045,
+        "correlation": 0.5571829741886983,
+        "n": 261,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 2.5781250860721325,
-          "correlation": 0.603886165925907,
-          "n": 59,
+          "beta": 2.5812836711138307,
+          "correlation": 0.6039437468362122,
+          "n": 60,
           "freq": "1mo",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-01"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 2.896354736416415,
-          "correlation": 0.6536787891959497,
+          "beta": 2.898158027968348,
+          "correlation": 0.6549251178823073,
           "n": 104,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": 2.528
       },
@@ -1511,12 +1514,12 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.14437387111724653,
-      "ke_blume": 0.12728849364855518,
-      "wacc_raw": 0.1401904053599189,
-      "wacc_blume": 0.12381712647620487,
+      "ke_raw": 0.1446229067952421,
+      "ke_blume": 0.1274553475528122,
+      "wacc_raw": 0.14080946940991176,
+      "wacc_blume": 0.12429253152513332,
       "wacc_estimated": false,
-      "market_cap_m": 61161.365504,
+      "market_cap_m": 67527.839744,
       "debt_m": 2660.0,
       "net_cash": {
         "cash": 5829.0,
@@ -1529,12 +1532,12 @@
       "shares_outstanding_m": 901.0,
       "scenarios": {
         "optimistic": {
-          "ps": 52.31,
-          "ps_raw": 52.31412155693641,
-          "ev": 44489,
-          "eq": 47658,
-          "tv": 64295,
-          "wacc": 0.12381712647620487,
+          "ps": 52.07,
+          "ps_raw": 52.07207027209936,
+          "ev": 44269,
+          "eq": 47438,
+          "tv": 64049,
+          "wacc": 0.12429253152513332,
           "growths": [
             0.35,
             0.25,
@@ -1597,12 +1600,12 @@
           ]
         },
         "base": {
-          "ps": 28.41,
-          "ps_raw": 28.41011196402243,
-          "ev": 22713,
-          "eq": 25882,
-          "tv": 30307,
-          "wacc": 0.1401904053599189,
+          "ps": 28.28,
+          "ps_raw": 28.277394931406974,
+          "ev": 22592,
+          "eq": 25761,
+          "tv": 30173,
+          "wacc": 0.14080946940991176,
           "growths": [
             0.2,
             0.15,
@@ -1665,12 +1668,12 @@
           ]
         },
         "pessimistic": {
-          "ps": 16.67,
-          "ps_raw": 16.6719527172055,
-          "ev": 12019,
-          "eq": 15188,
-          "tv": 13098,
-          "wacc": 0.1401904053599189,
+          "ps": 16.61,
+          "ps_raw": 16.611315256324584,
+          "ev": 11964,
+          "eq": 15133,
+          "tv": 13041,
+          "wacc": 0.14080946940991176,
           "growths": [
             0.05,
             0.05,
@@ -1734,8 +1737,8 @@
         }
       },
       "reverse_dcf": {
-        "g5_revenue": 0.3434852884462002,
-        "fcf5_cagr_at_solution": 0.288687705297042,
+        "g5_revenue": 0.3679531294344628,
+        "fcf5_cagr_at_solution": 0.30872880840046624,
         "g27_only": null
       },
       "sensitivity": {
@@ -1749,10 +1752,10 @@
           "0.025": 30.79,
           "0.035": 30.79
         },
-        "0.1402": {
-          "0.015": 28.41,
-          "0.025": 28.41,
-          "0.035": 28.41
+        "0.1408": {
+          "0.015": 28.28,
+          "0.025": 28.28,
+          "0.035": 28.28
         },
         "0.14": {
           "0.015": 28.45,
@@ -1781,10 +1784,10 @@
           "0.025": 31.12,
           "0.035": 31.3
         },
-        "0.1402": {
-          "0.015": 28.48,
-          "0.025": 28.53,
-          "0.035": 28.6
+        "0.1408": {
+          "0.015": 28.34,
+          "0.025": 28.39,
+          "0.035": 28.46
         },
         "0.14": {
           "0.015": 28.52,
@@ -1804,14 +1807,14 @@
       },
       "peers": {
         "forward_pe": {
-          "SCHW": 12.064356,
-          "IBKR": 23.581863,
-          "COIN": 42.28089,
-          "SOFI": 14.932207,
-          "MS": 12.529587,
-          "GS": 10.933135
+          "SCHW": 11.992427,
+          "IBKR": 22.86443,
+          "COIN": 43.66159,
+          "SOFI": 15.53451,
+          "MS": 12.896939,
+          "GS": 11.413301
         },
-        "median_forward_pe": 13.73,
+        "median_forward_pe": 14.215,
         "median_ev_ebitda": null,
         "note": "同业 EV/EBITDA 在 Yahoo 上基本缺失（6 家同业中只有 COIN 有值 97.26 倍），中位数无法形成，EV/EBITDA 交叉检验做不了，不编数；同业前瞻市盈率对营收增速与净利润率的 OLS 回归跑不通（样本 6 个、系数符号与经济直觉相反），改用中位数作备用"
       },
@@ -1831,18 +1834,18 @@
           "2025-12-31": 55.2
         },
         "median": 39.56,
-        "current_ttm": 30.32,
+        "current_ttm": 34.53,
         "note": "可用年末市盈率只有 2 个观测值（FY2024 23.9 倍、FY2025 55.2 倍），历史口径不可信（权重归零）；Yahoo trailing EPS 2.24 美元对应的股数约 886 百万股，与本报告的 Q3 稀释股数 911 百万股不同，两个数字原样并列，不自行调和。"
       },
       "target_price": {
-        "dcf": 32.51,
-        "multiple": 34.32,
+        "dcf": 32.37,
+        "multiple": 35.54,
         "hist_crosscheck": 98.9,
         "eps_fy27e": 2.5,
-        "single": 33.42,
+        "single": 33.95,
         "range": null,
-        "divergence_pct": 0.05574767295496055,
-        "rule": "DCF 口径与倍数口径差 5.6%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
+        "divergence_pct": 0.09793216352932671,
+        "rule": "DCF 口径与倍数口径差 9.8%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
       },
       "confidence": "低至中等",
       "notes": "毛利与营业利润标签在 companyfacts 里不存在：毛利记 null，营业利润 = 总净营收 − 营业费用总额（推算值）；OCF 口径自由现金流对券商不可用，DCF 一律用 NOPAT − 再投资；净现金 3,169 百万美元不含隔离的客户现金及证券 13,443 百万美元（2026-09-30）。"
@@ -1850,39 +1853,39 @@
     "SPCX": {
       "ticker": "SPCX",
       "method": "亏损路：SOTP（主法），DCF 只当情景",
-      "valuation_date": "2026-11-27",
-      "price": 133.58999633789062,
-      "price_date": "2026-11-27",
+      "valuation_date": "2026-12-01",
+      "price": 137.75999450683594,
+      "price_date": "2026-12-01",
       "beta": {
-        "beta": 1.7444499460461327,
-        "correlation": 0.5096461765921014,
-        "n": 24,
+        "beta": 1.7559542936522243,
+        "correlation": 0.5142443691667483,
+        "n": 25,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 2.189577185294402,
-          "correlation": 0.4592723733582315,
-          "n": 116,
+          "beta": 2.1905654567301855,
+          "correlation": 0.46026760914401893,
+          "n": 118,
           "freq": "1d",
           "source": "Yahoo/yfinance history（chart v8 兜底）（5y 1mo 样本不足，日频回归回退）",
           "estimated": false,
           "basis": "fallback_regression",
-          "as_of": "2026-11-27"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 1.7444499460461327,
-          "correlation": 0.5096461765921014,
-          "n": 24,
+          "beta": 1.755685267846901,
+          "correlation": 0.5141771307980526,
+          "n": 25,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": null
       },
@@ -1898,12 +1901,12 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.12543024262063446,
-      "ke_blume": 0.11459626255582508,
-      "wacc": 0.1237118384698377,
-      "wacc_blume": 0.11310495161331718,
+      "ke_raw": 0.12593758435006308,
+      "ke_blume": 0.11493618151454227,
+      "wacc": 0.12425886413143829,
+      "wacc_blume": 0.11348135289752928,
       "wacc_estimated": false,
-      "market_cap_m": 1814294.298624,
+      "market_cap_m": 1869840.777216,
       "debt_m": 38844.0,
       "net_cash": {
         "cash": 51294.0,
@@ -1984,15 +1987,15 @@
       },
       "sotp_blended_evs_base": 7.536372998782886,
       "peers_ev_sales": {
-        "LUNR": 3.757,
-        "AVAV": 2.557,
-        "IRDM": 7.493,
-        "VSAT": 3.055,
-        "CRWV": 8.754,
-        "NBIS": 15.926,
-        "MSFT": 10.765,
-        "GOOGL": 6.97,
-        "META": 6.789
+        "LUNR": 3.998,
+        "AVAV": 2.67,
+        "IRDM": 7.593,
+        "VSAT": 3.33,
+        "CRWV": 8.969,
+        "NBIS": 16.711,
+        "MSFT": 10.644,
+        "GOOGL": 7.497,
+        "META": 6.836
       },
       "floors": {
         "ev_sales": {
@@ -2008,12 +2011,12 @@
       },
       "scenarios_dcf": {
         "optimistic": {
-          "ps": 14.89,
-          "ps_raw": 14.886867274385837,
-          "ev": 151168,
-          "eq": 202179,
-          "tv": 576194,
-          "wacc": 0.11310495161331718,
+          "ps": 14.79,
+          "ps_raw": 14.792582248249388,
+          "ev": 149888,
+          "eq": 200899,
+          "tv": 574283,
+          "wacc": 0.11348135289752928,
           "growths": [
             0.6,
             0.45,
@@ -2076,12 +2079,12 @@
           ]
         },
         "base": {
-          "ps": 4.02,
-          "ps_raw": 4.022373151585669,
-          "ev": 3617,
-          "eq": 54628,
-          "tv": 242068,
-          "wacc": 0.1237118384698377,
+          "ps": 3.98,
+          "ps_raw": 3.9816570544226533,
+          "ev": 3064,
+          "eq": 54075,
+          "tv": 241002,
+          "wacc": 0.12425886413143829,
           "growths": [
             0.45,
             0.35,
@@ -2145,11 +2148,11 @@
         },
         "pessimistic": {
           "ps": 1.0,
-          "ps_raw": 1.0045985020276822,
-          "ev": -37367,
-          "eq": 13644,
-          "tv": 36745,
-          "wacc": 0.1237118384698377,
+          "ps_raw": 1.0029785741987354,
+          "ev": -37389,
+          "eq": 13622,
+          "tv": 36583,
+          "wacc": 0.12425886413143829,
           "growths": [
             0.2,
             0.12,
@@ -2213,15 +2216,15 @@
         }
       },
       "reverse_sotp": {
-        "ev_now": 1763283,
-        "implied_blended_ev_sales": 55.02865832237931,
-        "implied_si_ev_sales": 137.29167076580677,
-        "implied_connectivity_ev_sales": 102.46978273989016
+        "ev_now": 1818830,
+        "implied_blended_ev_sales": 56.76215639035047,
+        "implied_si_ev_sales": 141.9743953141123,
+        "implied_connectivity_ev_sales": 105.93623796904643
       },
       "reverse_dcf": {
-        "g5_revenue": 1.2422770246269006,
-        "normalized_margin": 2.259004275507886,
-        "ps_at_margin_100pct": 55.13
+        "g5_revenue": 1.2545580230386006,
+        "normalized_margin": 2.3399413020108897,
+        "ps_at_margin_100pct": 54.77
       },
       "sensitivity": {
         "0.09": {
@@ -2239,10 +2242,10 @@
           "0.025": 5.25,
           "0.035": 5.25
         },
-        "0.1237": {
-          "0.015": 4.02,
-          "0.025": 4.02,
-          "0.035": 4.02
+        "0.1243": {
+          "0.015": 3.98,
+          "0.025": 3.98,
+          "0.035": 3.98
         },
         "0.13": {
           "0.015": 3.59,
@@ -2256,65 +2259,66 @@
         }
       },
       "sensitivity_roic15": {
-        "0.1237118384698377": {
-          "0.015": 4.16,
-          "0.025": 4.27,
-          "0.035": 4.4
+        "0.12425886413143829": {
+          "0.015": 4.11,
+          "0.025": 4.22,
+          "0.035": 4.35
         }
       },
       "target_price": {
-        "sotp": 24.24,
-        "sotp_optimistic": 31.02,
+        "sotp": 24.25,
+        "sotp_optimistic": 31.04,
         "sotp_pessimistic": 17.63,
-        "evs_floor": 17.5,
+        "evs_floor": 17.51,
         "pb_floor": 10.11,
         "single": null,
         "range": [
-          17.5,
-          24.24
+          17.51,
+          24.25
         ],
-        "divergence_pct": 0.3847656065067748,
+        "divergence_pct": 0.38476560650677466,
         "rule": "SOTP 口径与 EV/Sales 地板口径差 38.5%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
       "confidence": "低",
-      "notes": "至今无 10-K，年报数取自 S-1 F 页审计报表；TTM 经营利润为负，走亏损路，但 Q3 2026 单季经营利润 +2,791 百万美元为 2025 年以来已披露季度中最高，路由按 TTM 口径判定，不偷偷改路由；Yahoo sharesOutstanding 只含 Class A 股，市值口径用全股数 13,581.06 百万股。"
+      "notes": "至今无 10-K，年报数取自 S-1 F 页审计报表；TTM 经营利润为负，走亏损路，但 Q3 2026 单季经营利润 +2,791 百万美元为 2025 年以来已披露季度中最高，路由按 TTM 口径判定，不偷偷改路由；Yahoo sharesOutstanding 只含 Class A 股，市值口径用全股数 13,581.06 百万股。",
+      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
     },
     "XE": {
       "ticker": "XE",
       "method": "亏损路变体：EV/Sales 交叉（主法），SOTP 不适用，DCF 只当情景",
-      "valuation_date": "2026-11-27",
-      "price": 8.3100004196167,
-      "price_date": "2026-11-27",
+      "valuation_date": "2026-12-01",
+      "price": 9.59000015258789,
+      "price_date": "2026-12-01",
       "beta": {
-        "beta": 2.7558897914278147,
-        "correlation": 0.5529522397838885,
-        "n": 31,
+        "beta": 2.861718402549772,
+        "correlation": 0.556473058852823,
+        "n": 32,
         "freq": "1wk",
         "source": "Yahoo/yfinance history（chart v8 兜底）",
         "estimated": false,
         "basis": "measured",
-        "as_of": "2026-11-23"
+        "as_of": "2026-11-30"
       },
       "beta_crosscheck": {
         "beta_monthly_5y": {
-          "beta": 2.8826654686341047,
-          "correlation": 0.47424923884002634,
-          "n": 150,
+          "beta": 2.935719838910906,
+          "correlation": 0.47826963885839313,
+          "n": 152,
           "freq": "1d",
           "source": "Yahoo/yfinance history（chart v8 兜底）（5y 1mo 样本不足，日频回归回退）",
           "estimated": false,
           "basis": "fallback_regression",
-          "as_of": "2026-11-27"
+          "as_of": "2026-12-01"
         },
         "beta_weekly_2y": {
-          "beta": 2.7558897914278147,
-          "correlation": 0.5529522397838885,
-          "n": 31,
+          "beta": 2.8614432530352474,
+          "correlation": 0.5566630025110438,
+          "n": 32,
           "freq": "1wk",
           "source": "Yahoo/yfinance history（chart v8 兜底）",
           "estimated": false,
           "basis": "measured",
-          "as_of": "2026-11-23"
+          "as_of": "2026-11-30"
         },
         "beta_yahoo": null
       },
@@ -2330,12 +2334,12 @@
         "source": "Damodaran NYU Stern 主页 home.htm，Implied ERP（Trailing 12 month, with adjusted payout）",
         "stale": false
       },
-      "ke_raw": 0.17003473980196662,
-      "ke_blume": 0.14448127566731764,
-      "wacc": 0.16911020759073003,
-      "wacc_blume": 0.14376211620471188,
+      "ke_raw": 0.17470178155244492,
+      "ke_blume": 0.1476081936401381,
+      "wacc": 0.17386768292001803,
+      "wacc_blume": 0.14696288688977097,
       "wacc_estimated": false,
-      "market_cap_m": 3376.902656,
+      "market_cap_m": 3899.083008,
       "lease_m": 27.36,
       "net_cash": {
         "cash_and_investments": 1805.515,
@@ -2352,38 +2356,38 @@
       "ttm_revenue_services": 175.439,
       "ev_sales": {
         "peers": {
-          "CCJ": 8.051,
-          "LEU": 1.549,
-          "UUUU": 11.468,
-          "BWXT": 3.37
+          "CCJ": 8.26,
+          "LEU": 1.681,
+          "UUUU": 11.919,
+          "BWXT": 3.454
         },
-        "median": 5.7105,
-        "low": 1.549,
-        "high": 11.468,
+        "median": 5.857,
+        "low": 1.681,
+        "high": 11.919,
         "scenarios": {
           "optimistic": {
-            "multiple": 11.468,
-            "ev": 2302,
-            "eq": 4080,
-            "ps": 10.04,
-            "ps_raw": 10.044390218436572
+            "multiple": 11.919,
+            "ev": 2392,
+            "eq": 4171,
+            "ps": 10.27,
+            "ps_raw": 10.26725217097078
           },
           "base": {
-            "multiple": 5.7105,
-            "ev": 1146,
-            "eq": 2924,
-            "ps": 7.2,
-            "ps_raw": 7.1993177312620436
+            "multiple": 5.857,
+            "ev": 1176,
+            "eq": 2954,
+            "ps": 7.27,
+            "ps_raw": 7.271710804535351
           },
           "pessimistic": {
-            "multiple": 1.549,
-            "ev": 311,
-            "eq": 2089,
-            "ps": 5.14,
-            "ps_raw": 5.1429097146963825
+            "multiple": 1.681,
+            "ev": 337,
+            "eq": 2116,
+            "ps": 5.21,
+            "ps_raw": 5.208137603242981
           }
         },
-        "base_services_only_ps": 6.84,
+        "base_services_only_ps": 6.91,
         "note": "中位数取自四家有真实收入的核燃料/核能公司（CCJ/LEU/UUUU/BWXT）；同类 SMR 开发商 OKLO/SMR 的 EV/Sales 分母接近零、NNE 的 EV 为负，只列示、不参与中位数；Yahoo totalRevenue 只含服务收入、不含政府补助收入，主口径用总收入，服务收入口径作备忘"
       },
       "floors": {
@@ -2395,12 +2399,12 @@
       },
       "scenarios_dcf": {
         "optimistic": {
-          "ps": -3.77,
-          "ps_raw": -3.772326879457494,
-          "ev": -3310,
-          "eq": -1532,
-          "tv": 1702,
-          "wacc": 0.14376211620471188,
+          "ps": -3.73,
+          "ps_raw": -3.725241486868873,
+          "ev": -3291,
+          "eq": -1513,
+          "tv": 1665,
+          "wacc": 0.14696288688977097,
           "growths": [
             0.4,
             0.3,
@@ -2475,12 +2479,12 @@
           ]
         },
         "base": {
-          "ps": -2.94,
-          "ps_raw": -2.9387554505426072,
-          "ev": -2972,
-          "eq": -1194,
-          "tv": 353,
-          "wacc": 0.16911020759073003,
+          "ps": -2.84,
+          "ps_raw": -2.8366734194464787,
+          "ev": -2930,
+          "eq": -1152,
+          "tv": 343,
+          "wacc": 0.17386768292001803,
           "growths": [
             0.25,
             0.2,
@@ -2555,12 +2559,12 @@
           ]
         },
         "pessimistic": {
-          "ps": -1.68,
-          "ps_raw": -1.6795763905024248,
-          "ev": -2460,
-          "eq": -682,
-          "tv": -212,
-          "wacc": 0.16911020759073003,
+          "ps": -1.59,
+          "ps_raw": -1.586066124424457,
+          "ev": -2422,
+          "eq": -644,
+          "tv": -206,
+          "wacc": 0.17386768292001803,
           "growths": [
             0.1,
             0.05,
@@ -2653,10 +2657,10 @@
           "0.025": -3.6,
           "0.035": -3.6
         },
-        "0.1691": {
-          "0.015": -2.94,
-          "0.025": -2.94,
-          "0.035": -2.94
+        "0.1739": {
+          "0.015": -2.84,
+          "0.025": -2.84,
+          "0.035": -2.84
         },
         "0.18": {
           "0.015": -2.71,
@@ -2680,10 +2684,10 @@
           "0.025": -3.6,
           "0.035": -3.6
         },
-        "0.1691": {
-          "0.015": -2.94,
-          "0.025": -2.94,
-          "0.035": -2.94
+        "0.1739": {
+          "0.015": -2.84,
+          "0.025": -2.84,
+          "0.035": -2.84
         },
         "0.18": {
           "0.015": -2.71,
@@ -2698,35 +2702,28 @@
       },
       "target_price": {
         "dcf": {
-          "optimistic": -4.41,
-          "base": -3.44,
-          "pessimistic": -1.97
+          "optimistic": -4.38,
+          "base": -3.33,
+          "pessimistic": -1.86
         },
         "evs": {
-          "optimistic": 11.75,
-          "base": 8.42,
-          "pessimistic": 6.02
+          "optimistic": 12.06,
+          "base": 8.54,
+          "pessimistic": 6.12
         },
-        "pb_floor": 4.28,
+        "pb_floor": 4.3,
         "single": null,
         "range": [
-          6.02,
-          11.75
+          6.12,
+          12.06
         ],
         "divergence_pct": null,
         "rule": "DCF 口径为负值（基础 −3.44 美元/股），EV/Sales 口径 8.42 美元/股；两者分歧无法用“以较小值为基数的百分比”度量，按规则只给区间、不给单点（区间仅来自 EV/Sales 交叉）"
       },
       "confidence": "极低",
-      "notes": "单一经营分部，SOTP 不适用；至今无 10-K，年报数取自 424B4 招股书内 XERC 审计报表；Yahoo sharesOutstanding 只含 Class A 股，市值与每股价值均用 A+B 合计 406.206066 百万股；Yahoo totalRevenue 不含政府补助收入，EV/Sales 主口径用总收入 200.727 百万美元；DCF 三情景全为负值，且三情景倒挂（乐观 −3.77 < 基础 −2.94 < 悲观 −1.68）：负利润率下增长越快烧钱越多，不是算错。"
+      "notes": "单一经营分部，SOTP 不适用；至今无 10-K，年报数取自 424B4 招股书内 XERC 审计报表；Yahoo sharesOutstanding 只含 Class A 股，市值与每股价值均用 A+B 合计 406.206066 百万股；Yahoo totalRevenue 不含政府补助收入，EV/Sales 主口径用总收入 200.727 百万美元；DCF 三情景全为负值，且三情景倒挂（乐观 −3.77 < 基础 −2.94 < 悲观 −1.68）：负利润率下增长越快烧钱越多，不是算错。",
+      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
     }
   },
-  "stale_inputs": [
-    "HOOD price/beta",
-    "INTC price/beta",
-    "MU price/beta",
-    "NVDA price/beta",
-    "SNDK price/beta",
-    "SPCX price/beta",
-    "XE price/beta"
-  ]
+  "stale_inputs": []
 }

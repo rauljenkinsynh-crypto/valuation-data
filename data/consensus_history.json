@@ -17,6 +17,21 @@
         "latest_record_date": "2026-10-30",
         "source": "Yahoo",
         "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 120.0,
+        "mean": 123.55065,
+        "high": 170.0,
+        "low": 59.0,
+        "price": 74.93000030517578,
+        "n_analysts": 31,
+        "buy": 26,
+        "hold": 6,
+        "sell": 1,
+        "latest_record_date": "2026-10-30",
+        "source": "Yahoo",
+        "seed": false
       }
     ],
     "INTC": [
@@ -27,6 +42,21 @@
         "high": 160.0,
         "low": 60.0,
         "price": 57.400001525878906,
+        "n_analysts": 43,
+        "buy": 14,
+        "hold": 34,
+        "sell": 1,
+        "latest_record_date": "2026-11-12",
+        "source": "Yahoo",
+        "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 85.0,
+        "mean": 89.2093,
+        "high": 160.0,
+        "low": 60.0,
+        "price": 61.974998474121094,
         "n_analysts": 43,
         "buy": 14,
         "hold": 34,
@@ -51,6 +81,21 @@
         "latest_record_date": "2026-10-22",
         "source": "Yahoo",
         "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 1520.0,
+        "mean": 1503.0222,
+        "high": 3000.0,
+        "low": 361.0,
+        "price": 721.7899780273438,
+        "n_analysts": 45,
+        "buy": 44,
+        "hold": 5,
+        "sell": 0,
+        "latest_record_date": "2026-10-22",
+        "source": "Yahoo",
+        "seed": false
       }
     ],
     "NVDA": [
@@ -68,6 +113,21 @@
         "latest_record_date": "2026-11-12",
         "source": "Yahoo",
         "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 235.0,
+        "mean": 239.10759,
+        "high": 369.0,
+        "low": 130.0,
+        "price": 156.8000030517578,
+        "n_analysts": 58,
+        "buy": 49,
+        "hold": 12,
+        "sell": 2,
+        "latest_record_date": "2026-11-12",
+        "source": "Yahoo",
+        "seed": false
       }
     ],
     "SNDK": [
@@ -78,6 +138,21 @@
         "high": 375.0,
         "low": 85.0,
         "price": 85.36,
+        "n_analysts": 24,
+        "buy": 22,
+        "hold": 3,
+        "sell": 0,
+        "latest_record_date": "2026-11-02",
+        "source": "Yahoo",
+        "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 250.0,
+        "mean": 238.91667,
+        "high": 375.0,
+        "low": 85.0,
+        "price": 90.1050033569336,
         "n_analysts": 24,
         "buy": 22,
         "hold": 3,
@@ -102,6 +177,21 @@
         "latest_record_date": "2026-11-05",
         "source": "Yahoo",
         "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 247.5,
+        "mean": 255.19263,
+        "high": 800.0,
+        "low": 70.0,
+        "price": 137.75999450683594,
+        "n_analysts": 38,
+        "buy": 33,
+        "hold": 6,
+        "sell": 2,
+        "latest_record_date": "2026-11-05",
+        "source": "Yahoo",
+        "seed": false
       }
     ],
     "XE": [
@@ -112,6 +202,21 @@
         "high": 42.0,
         "low": 9.0,
         "price": 8.3100004196167,
+        "n_analysts": 9,
+        "buy": 7,
+        "hold": 3,
+        "sell": 1,
+        "latest_record_date": "2026-11-03",
+        "source": "Yahoo",
+        "seed": false
+      },
+      {
+        "date": "2026-12-01",
+        "median": 25.0,
+        "mean": 24.05556,
+        "high": 42.0,
+        "low": 9.0,
+        "price": 9.59000015258789,
         "n_analysts": 9,
         "buy": 7,
         "hold": 3,
