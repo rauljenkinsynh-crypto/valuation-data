@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-12T16:30:46Z",
+  "fetched_at": "2026-12-14T04:06:03Z",
   "valuation_date": "2026-12-11",
   "source": "本仓库 scripts/valuations.py（七只试点模型移植）；实时输入为现价与 beta，其余假设见 scripts/assumptions.py",
   "inputs": {
@@ -364,17 +364,17 @@
       "peers": {
         "forward_pe": {
           "AMD": 23.871204,
-          "AVGO": 11.41652,
+          "AVGO": 11.431673,
           "TSM": 14.134781,
           "MU": 3.716985
         },
-        "median_forward_pe": 12.775,
+        "median_forward_pe": 12.780000000000001,
         "ev_ebitda": {
-          "AMD": 59.382,
-          "AVGO": 24.586,
-          "MU": 7.027
+          "AMD": 61.27,
+          "AVGO": 26.691,
+          "MU": 7.515
         },
-        "median_ev_ebitda": 24.59,
+        "median_ev_ebitda": 26.69,
         "note": "TSM 的 EV/EBITDA 在 Yahoo 上不可用（ADR 美元价与新台币财报币种口径不一致），不参与中位数"
       },
       "pe_history": {
@@ -398,13 +398,13 @@
       },
       "target_price": {
         "dcf": 245.18,
-        "multiple": 191.22,
-        "evebitda_crosscheck": 433.69,
+        "multiple": 191.29,
+        "evebitda_crosscheck": 470.49,
         "hist_crosscheck": 770.69,
         "eps_fy28e": 14.97,
-        "single": 218.2,
+        "single": 218.24,
         "range": null,
-        "divergence_pct": 0.28221082543508247,
+        "divergence_pct": 0.2817091780072908,
         "rule": "DCF 口径与倍数口径差 28.2%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
       },
       "confidence": "低至中等"
@@ -687,9 +687,9 @@
       },
       "peers": {
         "forward_pe_median": 2.412378,
-        "forward_pe_core3_median": 2.3234658,
+        "forward_pe_core3_median": 2.3432794,
         "trailing_pe_median": 10.689061,
-        "ev_ebitda_median": 4.349,
+        "ev_ebitda_median": 4.357,
         "pb_median": 6.46,
         "note": "同业前瞻市盈率中位数是峰值盈利下的倍数，不可直接乘正常化 EPS（会把周期数两次），只作峰值证据"
       },
@@ -724,7 +724,7 @@
         "dcf": 84.25,
         "multiple": 62.46,
         "hist": 75.08,
-        "evebitda_crosscheck": 128.33,
+        "evebitda_crosscheck": 128.44,
         "ebitda_norm": 13962,
         "da_median": 7780.0,
         "single": null,
@@ -735,8 +735,7 @@
         "divergence_pct": 0.34895649093418785,
         "rule": "DCF 口径与倍数口径差 34.9%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
-      "confidence": "低",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "confidence": "低"
     },
     "SNDK": {
       "ticker": "SNDK",
@@ -1001,7 +1000,7 @@
       "peers": {
         "forward_pe_median": 3.716985,
         "trailing_pe_median": 10.689061,
-        "ev_ebitda_median": 7.027,
+        "ev_ebitda_median": 7.515,
         "pb_median": 6.46,
         "note": "同业前瞻市盈率中位数是峰值盈利下的倍数，不可直接乘正常化 EPS（会把周期数两次），只作峰值证据"
       },
@@ -1030,7 +1029,7 @@
         "dcf": 10.29,
         "multiple": 0.35,
         "hist": 0.09,
-        "evebitda_crosscheck": 7.86,
+        "evebitda_crosscheck": 7.97,
         "ebitda_norm": 229,
         "da_median": 193.5,
         "single": null,
@@ -1042,8 +1041,7 @@
         "rule": "DCF 口径与倍数口径差 2840.0%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
       "confidence": "低",
-      "notes": "历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径；净现金含 1,777 百万美元有价权益证券（3 年锁定期，变现受限），剔除则 DCF 基础价值低约 1.44 美元/股。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径；净现金含 1,777 百万美元有价权益证券（3 年锁定期，变现受限），剔除则 DCF 基础价值低约 1.44 美元/股。"
     },
     "INTC": {
       "ticker": "INTC",
@@ -1150,34 +1148,34 @@
       "sotp": {
         "optimistic": {
           "prod_ev": 309446,
-          "ifs_ev": 30977,
+          "ifs_ev": 31469,
           "all_other": 6095,
           "corp_pv": 28657,
-          "ev": 317861,
-          "eq": 307219,
-          "ps": 57.8
+          "ev": 318354,
+          "eq": 307712,
+          "ps": 57.89
         },
         "base": {
           "prod_ev": 253184,
-          "ifs_ev": 18586,
+          "ifs_ev": 18881,
           "all_other": 6095,
           "corp_pv": 28657,
-          "ev": 249207,
-          "eq": 238565,
-          "ps": 44.89
+          "ev": 249503,
+          "eq": 238861,
+          "ps": 44.94
         },
         "pessimistic": {
           "prod_ev": 196920,
-          "ifs_ev": 6195,
+          "ifs_ev": 6294,
           "all_other": 6095,
           "corp_pv": 28657,
-          "ev": 180554,
-          "eq": 169912,
-          "ps": 31.97
+          "ev": 180652,
+          "eq": 170010,
+          "ps": 31.99
         }
       },
-      "ifs_success_ev": 61953.13,
-      "gfs_ev_sales": 2.767,
+      "ifs_success_ev": 62938.29,
+      "gfs_ev_sales": 2.811,
       "floors": {
         "ev_sales": {
           "multiple": 4.0,
@@ -1400,9 +1398,9 @@
         "ev_now": 303236,
         "implied_prod_plus_ifs": 325798,
         "implied_ifs_ev_at_design_4_5x": 72614,
-        "implied_ifs_success_prob": 1.1720840872185665,
-        "implied_design_ev_sales_at_p30": 5.460281869548072,
-        "implied_design_ev_sales_at_success": 4.689487724194998
+        "implied_ifs_success_prob": 1.1537376980909901,
+        "implied_design_ev_sales_at_p30": 5.45502889690175,
+        "implied_design_ev_sales_at_success": 4.671977815373926
       },
       "reverse_dcf": {
         "g5_revenue": 0.5126057458571582,
@@ -1448,19 +1446,18 @@
         }
       },
       "target_price": {
-        "sotp": 50.61,
-        "sotp_optimistic": 65.17,
-        "sotp_pessimistic": 36.05,
+        "sotp": 50.67,
+        "sotp_optimistic": 65.27,
+        "sotp_pessimistic": 36.07,
         "evs_floor": 48.11,
         "pb_floor": 19.52,
-        "single": 49.86,
+        "single": 49.9,
         "range": null,
-        "divergence_pct": 0.05199958553243651,
-        "rule": "SOTP 口径与 EV/Sales 地板口径差 5.2%（以较小值为基数），≤ 30% 阈值，按 SOTP 70% + EV/Sales 地板 30% 加权（有形账面价值地板为下限，不参与加权）"
+        "divergence_pct": 0.05317133824521474,
+        "rule": "SOTP 口径与 EV/Sales 地板口径差 5.3%（以较小值为基数），≤ 30% 阈值，按 SOTP 70% + EV/Sales 地板 30% 加权（有形账面价值地板为下限，不参与加权）"
       },
       "confidence": "低",
-      "notes": "托管股份衍生负债 13,705 百万美元（2026-09-26）基础处理是不当作债务扣除（托管股份已计入股数 5,315 百万股）；反向处理低 2.58 美元/股。132 百万股未释放托管股份按现价计约 7,577 百万美元，与负债账面值差额约 6,128 百万美元未解。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "托管股份衍生负债 13,705 百万美元（2026-09-26）基础处理是不当作债务扣除（托管股份已计入股数 5,315 百万股）；反向处理低 2.58 美元/股。132 百万股未释放托管股份按现价计约 7,577 百万美元，与负债账面值差额约 6,128 百万美元未解。"
     },
     "HOOD": {
       "ticker": "HOOD",
@@ -1807,14 +1804,14 @@
       },
       "peers": {
         "forward_pe": {
-          "SCHW": 11.601617,
+          "SCHW": 11.608442,
           "IBKR": 23.336672,
           "COIN": 39.159237,
           "SOFI": 14.194354,
-          "MS": 11.8902025,
-          "GS": 10.659562
+          "MS": 11.903391,
+          "GS": 10.65852
         },
-        "median_forward_pe": 13.04,
+        "median_forward_pe": 13.045,
         "median_ev_ebitda": null,
         "note": "同业 EV/EBITDA 在 Yahoo 上基本缺失（6 家同业中只有 COIN 有值 97.26 倍），中位数无法形成，EV/EBITDA 交叉检验做不了，不编数；同业前瞻市盈率对营收增速与净利润率的 OLS 回归跑不通（样本 6 个、系数符号与经济直觉相反），改用中位数作备用"
       },
@@ -1839,13 +1836,13 @@
       },
       "target_price": {
         "dcf": 31.22,
-        "multiple": 32.6,
+        "multiple": 32.61,
         "hist_crosscheck": 98.9,
         "eps_fy27e": 2.5,
         "single": 31.91,
         "range": null,
-        "divergence_pct": 0.04424287592633343,
-        "rule": "DCF 口径与倍数口径差 4.4%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
+        "divergence_pct": 0.04464327580207208,
+        "rule": "DCF 口径与倍数口径差 4.5%（以较小值为基数），≤ 30% 阈值，给单一目标价（DCF 与倍数各 50%，历史腿权重归零）"
       },
       "confidence": "低至中等",
       "notes": "毛利与营业利润标签在 companyfacts 里不存在：毛利记 null，营业利润 = 总净营收 − 营业费用总额（推算值）；OCF 口径自由现金流对券商不可用，DCF 一律用 NOPAT − 再投资；净现金 3,169 百万美元不含隔离的客户现金及证券 13,443 百万美元（2026-09-30）。"
@@ -1987,15 +1984,15 @@
       },
       "sotp_blended_evs_base": 7.536372998782886,
       "peers_ev_sales": {
-        "LUNR": 3.725,
-        "AVAV": 3.575,
-        "IRDM": 7.705,
-        "VSAT": 3.149,
-        "CRWV": 8.742,
-        "NBIS": 16.029,
-        "MSFT": 9.666,
-        "GOOGL": 6.892,
-        "META": 7.004
+        "LUNR": 3.609,
+        "AVAV": 3.477,
+        "IRDM": 7.676,
+        "VSAT": 3.045,
+        "CRWV": 8.563,
+        "NBIS": 15.235,
+        "MSFT": 9.63,
+        "GOOGL": 6.811,
+        "META": 7.406
       },
       "floors": {
         "ev_sales": {
@@ -2280,8 +2277,7 @@
         "rule": "SOTP 口径与 EV/Sales 地板口径差 38.5%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
       "confidence": "低",
-      "notes": "至今无 10-K，年报数取自 S-1 F 页审计报表；TTM 经营利润为负，走亏损路，但 Q3 2026 单季经营利润 +2,791 百万美元为 2025 年以来已披露季度中最高，路由按 TTM 口径判定，不偷偷改路由；Yahoo sharesOutstanding 只含 Class A 股，市值口径用全股数 13,581.06 百万股。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "至今无 10-K，年报数取自 S-1 F 页审计报表；TTM 经营利润为负，走亏损路，但 Q3 2026 单季经营利润 +2,791 百万美元为 2025 年以来已披露季度中最高，路由按 TTM 口径判定，不偷偷改路由；Yahoo sharesOutstanding 只含 Class A 股，市值口径用全股数 13,581.06 百万股。"
     },
     "XE": {
       "ticker": "XE",
@@ -2356,38 +2352,38 @@
       "ttm_revenue_services": 175.439,
       "ev_sales": {
         "peers": {
-          "CCJ": 7.879,
-          "LEU": 1.042,
-          "UUUU": 10.406,
-          "BWXT": 3.616
+          "CCJ": 7.996,
+          "LEU": 0.892,
+          "UUUU": 10.564,
+          "BWXT": 3.606
         },
-        "median": 5.7475,
-        "low": 1.042,
-        "high": 10.406,
+        "median": 5.801,
+        "low": 0.892,
+        "high": 10.564,
         "scenarios": {
           "optimistic": {
-            "multiple": 10.406,
-            "ev": 2089,
-            "eq": 3867,
-            "ps": 9.52,
-            "ps_raw": 9.519602206038941
+            "multiple": 10.564,
+            "ev": 2120,
+            "eq": 3899,
+            "ps": 9.6,
+            "ps_raw": 9.597678012026535
           },
           "base": {
-            "multiple": 5.7475,
-            "ev": 1154,
-            "eq": 2932,
-            "ps": 7.22,
-            "ps_raw": 7.217601306081922
+            "multiple": 5.801,
+            "ev": 1164,
+            "eq": 2943,
+            "ps": 7.24,
+            "ps_raw": 7.244038366970127
           },
           "pessimistic": {
-            "multiple": 1.042,
-            "ev": 209,
-            "eq": 1987,
-            "ps": 4.89,
-            "ps_raw": 4.89237532459695
+            "multiple": 0.892,
+            "ev": 179,
+            "eq": 1957,
+            "ps": 4.82,
+            "ps_raw": 4.8182527239758155
           }
         },
-        "base_services_only_ps": 6.86,
+        "base_services_only_ps": 6.88,
         "note": "中位数取自四家有真实收入的核燃料/核能公司（CCJ/LEU/UUUU/BWXT）；同类 SMR 开发商 OKLO/SMR 的 EV/Sales 分母接近零、NNE 的 EV 为负，只列示、不参与中位数；Yahoo totalRevenue 只含服务收入、不含政府补助收入，主口径用总收入，服务收入口径作备忘"
       },
       "floors": {
@@ -2707,23 +2703,30 @@
           "pessimistic": -1.89
         },
         "evs": {
-          "optimistic": 11.17,
-          "base": 8.47,
-          "pessimistic": 5.74
+          "optimistic": 11.27,
+          "base": 8.5,
+          "pessimistic": 5.66
         },
         "pb_floor": 4.29,
         "single": null,
         "range": [
-          5.74,
-          11.17
+          5.66,
+          11.27
         ],
         "divergence_pct": null,
         "rule": "DCF 口径为负值（基础 −3.44 美元/股），EV/Sales 口径 8.42 美元/股；两者分歧无法用“以较小值为基数的百分比”度量，按规则只给区间、不给单点（区间仅来自 EV/Sales 交叉）"
       },
       "confidence": "极低",
-      "notes": "单一经营分部，SOTP 不适用；至今无 10-K，年报数取自 424B4 招股书内 XERC 审计报表；Yahoo sharesOutstanding 只含 Class A 股，市值与每股价值均用 A+B 合计 406.206066 百万股；Yahoo totalRevenue 不含政府补助收入，EV/Sales 主口径用总收入 200.727 百万美元；DCF 三情景全为负值，且三情景倒挂（乐观 −3.77 < 基础 −2.94 < 悲观 −1.68）：负利润率下增长越快烧钱越多，不是算错。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "单一经营分部，SOTP 不适用；至今无 10-K，年报数取自 424B4 招股书内 XERC 审计报表；Yahoo sharesOutstanding 只含 Class A 股，市值与每股价值均用 A+B 合计 406.206066 百万股；Yahoo totalRevenue 不含政府补助收入，EV/Sales 主口径用总收入 200.727 百万美元；DCF 三情景全为负值，且三情景倒挂（乐观 −3.77 < 基础 −2.94 < 悲观 −1.68）：负利润率下增长越快烧钱越多，不是算错。"
     }
   },
-  "stale_inputs": []
+  "stale_inputs": [
+    "HOOD price/beta",
+    "INTC price/beta",
+    "MU price/beta",
+    "NVDA price/beta",
+    "SNDK price/beta",
+    "SPCX price/beta",
+    "XE price/beta"
+  ]
 }

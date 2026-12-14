@@ -1,7 +1,44 @@
 {
-  "fetched_at": "2026-12-12T16:14:23Z",
+  "fetched_at": "2026-12-14T04:04:32Z",
   "valuation_date": null,
   "sources": {
+    "edgar": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-14T04:04:35Z",
+      "last_ok": "2026-12-14T04:04:35Z",
+      "stale": false
+    },
+    "financials_edgartools": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-14T04:05:21Z",
+      "last_ok": "2026-12-14T04:05:21Z",
+      "stale": false
+    },
+    "ownership": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-14T04:06:03Z",
+      "last_ok": "2026-12-14T04:06:03Z",
+      "stale": false
+    },
+    "valuations": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-14T04:06:07Z",
+      "last_ok": "2026-12-14T04:06:07Z",
+      "stale": false,
+      "stale_inputs": [
+        "HOOD price/beta",
+        "INTC price/beta",
+        "MU price/beta",
+        "NVDA price/beta",
+        "SNDK price/beta",
+        "SPCX price/beta",
+        "XE price/beta"
+      ]
+    },
     "price": {
       "status": "ok",
       "error": null,
@@ -14,34 +51,6 @@
       "error": null,
       "fetched_at": "2026-12-12T16:30:46Z",
       "last_ok": "2026-12-12T16:30:46Z",
-      "stale": false
-    },
-    "valuations": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-12T16:30:52Z",
-      "last_ok": "2026-12-12T16:30:52Z",
-      "stale": false
-    },
-    "edgar": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-06T21:01:55Z",
-      "last_ok": "2026-12-06T21:01:55Z",
-      "stale": false
-    },
-    "financials_edgartools": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-06T21:02:48Z",
-      "last_ok": "2026-12-06T21:02:48Z",
-      "stale": false
-    },
-    "ownership": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-06T21:03:23Z",
-      "last_ok": "2026-12-06T21:03:23Z",
       "stale": false
     },
     "fred": {
@@ -59,5 +68,13 @@
       "stale": false
     }
   },
-  "review_needed": []
+  "review_needed": [
+    {
+      "ticker": "NVDA",
+      "filing": "latest_10q",
+      "filing_date": "2026-12-09",
+      "trigger_date": "2026-08-26",
+      "message": "NVDA 的 8-K 口径数（Q3 FY2027 净现金 65,360 百万美元、FY2027E）须用新 10-Q 复核"
+    }
+  ]
 }

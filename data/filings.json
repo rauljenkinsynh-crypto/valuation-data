@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-06T21:01:54Z",
+  "fetched_at": "2026-12-14T04:04:32Z",
   "source": "SEC EDGAR submissions 接口（data.sec.gov/submissions）",
   "tickers": {
     "NVDA": {
@@ -13,19 +13,19 @@
       },
       "latest_10q": {
         "form": "10-Q",
-        "filing_date": "2026-08-26",
-        "accession_number": "0001045810-26-000075",
-        "report_date": "2026-07-26",
-        "primary_document": "nvda-20260726.htm",
-        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm"
+        "filing_date": "2026-12-09",
+        "accession_number": "0001045810-26-000101",
+        "report_date": "2026-10-25",
+        "primary_document": "nvda-20261025.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm"
       },
       "latest_8k": {
         "form": "8-K",
-        "filing_date": "2026-11-23",
-        "accession_number": "0001045810-26-000090",
-        "report_date": "2026-11-22",
-        "primary_document": "nvda-20261122.htm",
-        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm"
+        "filing_date": "2026-12-09",
+        "accession_number": "0001045810-26-000100",
+        "report_date": "2026-12-07",
+        "primary_document": "nvda-20261207.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000100/nvda-20261207.htm"
       }
     },
     "MU": {
@@ -144,11 +144,11 @@
       },
       "latest_8k": {
         "form": "8-K",
-        "filing_date": "2026-12-04",
-        "accession_number": "0001628280-26-077444",
-        "report_date": "2026-12-01",
-        "primary_document": "spcx-20261201.htm",
-        "url": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026077444/spcx-20261201.htm"
+        "filing_date": "2026-12-07",
+        "accession_number": "0001628280-26-077534",
+        "report_date": "2026-12-07",
+        "primary_document": "spcx-20261207.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026077534/spcx-20261207.htm"
       }
     },
     "XE": {
@@ -163,11 +163,11 @@
       },
       "latest_8k": {
         "form": "8-K",
-        "filing_date": "2026-12-04",
-        "accession_number": "0002088896-26-000010",
-        "report_date": "2026-12-03",
-        "primary_document": "xe-20261203.htm",
-        "url": "https://www.sec.gov/Archives/edgar/data/2088896/000208889626000010/xe-20261203.htm"
+        "filing_date": "2026-12-09",
+        "accession_number": "0002088896-26-000012",
+        "report_date": "2026-12-08",
+        "primary_document": "xe-20261208.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/2088896/000208889626000012/xe-20261208.htm"
       }
     }
   }
