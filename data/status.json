@@ -1,7 +1,28 @@
 {
-  "fetched_at": "2026-12-14T04:04:32Z",
+  "fetched_at": "2026-12-15T20:58:19Z",
   "valuation_date": null,
   "sources": {
+    "price": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-15T21:14:21Z",
+      "last_ok": "2026-12-15T21:14:21Z",
+      "stale": false
+    },
+    "consensus": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-15T21:14:23Z",
+      "last_ok": "2026-12-15T21:14:23Z",
+      "stale": false
+    },
+    "valuations": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-15T21:14:29Z",
+      "last_ok": "2026-12-15T21:14:29Z",
+      "stale": false
+    },
     "edgar": {
       "status": "ok",
       "error": null,
@@ -21,36 +42,6 @@
       "error": null,
       "fetched_at": "2026-12-14T04:06:03Z",
       "last_ok": "2026-12-14T04:06:03Z",
-      "stale": false
-    },
-    "valuations": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-14T04:06:07Z",
-      "last_ok": "2026-12-14T04:06:07Z",
-      "stale": false,
-      "stale_inputs": [
-        "HOOD price/beta",
-        "INTC price/beta",
-        "MU price/beta",
-        "NVDA price/beta",
-        "SNDK price/beta",
-        "SPCX price/beta",
-        "XE price/beta"
-      ]
-    },
-    "price": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-12T16:30:45Z",
-      "last_ok": "2026-12-12T16:30:45Z",
-      "stale": false
-    },
-    "consensus": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-12T16:30:46Z",
-      "last_ok": "2026-12-12T16:30:46Z",
       "stale": false
     },
     "fred": {
