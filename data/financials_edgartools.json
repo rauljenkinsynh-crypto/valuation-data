@@ -1,10 +1,10 @@
 {
-  "fetched_at": "2026-12-14T04:05:21Z",
+  "fetched_at": "2026-12-20T17:35:18Z",
   "source": "edgartools 6.4.0 / SEC EDGAR（fetch_financials.fetch）",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
-      "fetched_at": "2026-12-14T04:04:36.814249Z",
+      "fetched_at": "2026-12-20T17:34:23.756843Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -116,7 +116,7 @@
     },
     "MU": {
       "ticker": "MU",
-      "fetched_at": "2026-12-14T04:04:45.998573Z",
+      "fetched_at": "2026-12-20T17:34:34.678971Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -207,28 +207,28 @@
       ],
       "quarterly": [
         {
-          "fiscal_year_end": "2026-05-28",
-          "revenue": 41456.0,
-          "gross_profit": 35056.0,
-          "operating_income": 33318.0,
-          "net_income": 28243.0,
-          "ocf": 25388.0,
-          "capex": 7826.0,
-          "fcf": 17562.0,
-          "cash": 24995.0,
-          "debt": 5722.0,
-          "shares_diluted": 1145.0,
-          "gross_margin": 0.8456,
-          "operating_margin": 0.8037,
-          "net_margin": 0.6813,
-          "revenue_yoy": 3.4572,
+          "fiscal_year_end": "2026-12-03",
+          "revenue": 63613.0,
+          "gross_profit": 55165.0,
+          "operating_income": 52763.0,
+          "net_income": 47211.0,
+          "ocf": 48248.0,
+          "capex": 13210.0,
+          "fcf": 35038.0,
+          "cash": 62493.0,
+          "debt": 4744.0,
+          "shares_diluted": 1146.0,
+          "gross_margin": 0.8672,
+          "operating_margin": 0.8294,
+          "net_margin": 0.7422,
+          "revenue_yoy": 3.6627,
           "cash_flow_basis": "Q3M"
         }
       ]
     },
     "INTC": {
       "ticker": "INTC",
-      "fetched_at": "2026-12-14T04:04:55.197291Z",
+      "fetched_at": "2026-12-20T17:34:45.365109Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -340,7 +340,7 @@
     },
     "HOOD": {
       "ticker": "HOOD",
-      "fetched_at": "2026-12-14T04:05:05.259955Z",
+      "fetched_at": "2026-12-20T17:34:58.334636Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -452,7 +452,7 @@
     },
     "SNDK": {
       "ticker": "SNDK",
-      "fetched_at": "2026-12-14T04:05:15.987563Z",
+      "fetched_at": "2026-12-20T17:35:12.771659Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "annual": [
         {
@@ -548,13 +548,13 @@
     "SPCX": {
       "ticker": "SPCX",
       "error": "RuntimeError: EDGAR 上没有找到 10-K",
-      "fetched_at": "2026-12-14T04:05:21Z",
+      "fetched_at": "2026-12-20T17:35:18Z",
       "source": "edgartools 6.4.0 / SEC EDGAR"
     },
     "XE": {
       "ticker": "XE",
       "error": "RuntimeError: EDGAR 上没有找到 10-K",
-      "fetched_at": "2026-12-14T04:05:21Z",
+      "fetched_at": "2026-12-20T17:35:18Z",
       "source": "edgartools 6.4.0 / SEC EDGAR"
     }
   }

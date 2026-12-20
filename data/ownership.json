@@ -1,12 +1,48 @@
 {
-  "fetched_at": "2026-12-14T04:06:03Z",
+  "fetched_at": "2026-12-20T17:35:55Z",
   "source": "edgartools 6.4.0 / SEC EDGAR（fetch_ownership.fetch）",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
-      "fetched_at": "2026-12-14T04:05:39.625055Z",
+      "fetched_at": "2026-12-20T17:35:32.920496Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
+        {
+          "date": "2026-12-14",
+          "insider_name": "Timothy S. Teter",
+          "title": "EVP, General Counsel and Sec",
+          "transaction_type": "Sale",
+          "shares": 4629,
+          "price": 127.2796,
+          "value": 589177.2684,
+          "shares_owned_after": 2657660,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000169684126000022/wk-form4_1797458686.xml"
+        },
+        {
+          "date": "2026-12-14",
+          "insider_name": "Timothy S. Teter",
+          "title": "EVP, General Counsel and Sec",
+          "transaction_type": "Sale",
+          "shares": 16700,
+          "price": 128.5293,
+          "value": 2146439.31,
+          "shares_owned_after": 2657660,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000169684126000022/wk-form4_1797458686.xml"
+        },
+        {
+          "date": "2026-12-14",
+          "insider_name": "Timothy S. Teter",
+          "title": "EVP, General Counsel and Sec",
+          "transaction_type": "Sale",
+          "shares": 9134,
+          "price": 129.1612,
+          "value": 1179758.4008,
+          "shares_owned_after": 2657660,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000169684126000022/wk-form4_1797458686.xml"
+        },
         {
           "date": "2026-12-09",
           "insider_name": "Scott Gawel",
@@ -428,114 +464,6 @@
           "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000119903926000016/wk-form4_1790110579.xml"
         },
         {
-          "date": "2026-09-16",
-          "insider_name": "Scott Gawel",
-          "title": "Principal Accounting Officer",
-          "transaction_type": "Tax",
-          "shares": 2932,
-          "price": 212.17,
-          "value": 622082.44,
-          "shares_owned_after": 56577,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000124382126000007/wk-form4_1789766132.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Debora Shoquist",
-          "title": "EVP, Operations",
-          "transaction_type": "Tax",
-          "shares": 35008,
-          "price": 212.17,
-          "value": 7427647.36,
-          "shares_owned_after": 299428,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000128385426000010/wk-form4_1789766082.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Timothy S. Teter",
-          "title": "EVP, General Counsel and Sec",
-          "transaction_type": "Tax",
-          "shares": 35738,
-          "price": 212.17,
-          "value": 7582531.46,
-          "shares_owned_after": 298698,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000169684126000012/wk-form4_1789766007.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Colette Kress",
-          "title": "EVP & Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 4681,
-          "price": 218.0144,
-          "value": 1020525.4064,
-          "shares_owned_after": 765103,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000158867026000014/wk-form4_1789765959.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Colette Kress",
-          "title": "EVP & Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 20369,
-          "price": 219.0172,
-          "value": 4461161.3468,
-          "shares_owned_after": 765103,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000158867026000014/wk-form4_1789765959.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Colette Kress",
-          "title": "EVP & Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 9868,
-          "price": 219.5932,
-          "value": 2166945.6976,
-          "shares_owned_after": 765103,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000158867026000014/wk-form4_1789765959.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Colette Kress",
-          "title": "EVP & Chief Financial Officer",
-          "transaction_type": "Tax",
-          "shares": 40747,
-          "price": 212.17,
-          "value": 8645290.99,
-          "shares_owned_after": 765103,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000158867026000014/wk-form4_1789765959.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Jen Hsun Huang",
-          "title": "President and CEO",
-          "transaction_type": "Tax",
-          "shares": 45728,
-          "price": 212.17,
-          "value": 9702109.76,
-          "shares_owned_after": 467693547,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000119764926000012/wk-form4_1789765856.xml"
-        },
-        {
-          "date": "2026-09-16",
-          "insider_name": "Jen Hsun Huang",
-          "title": "President and CEO",
-          "transaction_type": "Gift",
-          "shares": 438000,
-          "price": 0,
-          "value": 0.0,
-          "shares_owned_after": 467693547,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000119764926000012/wk-form4_1789765856.xml"
-        },
-        {
           "date": "2026-09-09",
           "insider_name": "Nicholas P. Parker",
           "title": "EVP, Worldwide Field Ops",
@@ -593,7 +521,7 @@
     },
     "MU": {
       "ticker": "MU",
-      "fetched_at": "2026-12-14T04:05:43.677722Z",
+      "fetched_at": "2026-12-20T17:35:36.190242Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -2358,7 +2286,7 @@
     },
     "INTC": {
       "ticker": "INTC",
-      "fetched_at": "2026-12-14T04:05:48.427574Z",
+      "fetched_at": "2026-12-20T17:35:40.754093Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -2527,9 +2455,165 @@
     },
     "HOOD": {
       "ticker": "HOOD",
-      "fetched_at": "2026-12-14T04:05:49.351399Z",
+      "fetched_at": "2026-12-20T17:35:41.711675Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Sale",
+          "shares": 31655,
+          "price": 67.1048,
+          "value": 2124202.444,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Sale",
+          "shares": 40000,
+          "price": 67.8364,
+          "value": 2713456,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Sale",
+          "shares": 600,
+          "price": 68.5808,
+          "value": 41148.48,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Conversion",
+          "shares": 72255,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Derivative_Sale",
+          "shares": 938167,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Derivative_Purchase",
+          "shares": 938167,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Derivative_Sale",
+          "shares": 1228186,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Derivative_Purchase",
+          "shares": 1228186,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Baiju Bhatt",
+          "title": "Director",
+          "transaction_type": "Derivative_Sale",
+          "shares": 72255,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187091426000033/wk-form4_1797371965.xml"
+        },
+        {
+          "date": "2026-12-11",
+          "insider_name": "Malka Meyer",
+          "title": "Director",
+          "transaction_type": "Purchase",
+          "shares": 222000,
+          "price": 67.3053,
+          "value": 14941776.6,
+          "shares_owned_after": 4386927,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000110465926137350/tm2631967-1_4seq1.xml"
+        },
+        {
+          "date": "2026-12-10",
+          "insider_name": "Vladimir Tenev",
+          "title": "Chief Executive Officer",
+          "transaction_type": "Conversion",
+          "shares": 1000000,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187100626000014/wk-form4_1797284511.xml"
+        },
+        {
+          "date": "2026-12-10",
+          "insider_name": "Vladimir Tenev",
+          "title": "Chief Executive Officer",
+          "transaction_type": "Gift",
+          "shares": 1000000,
+          "price": 0,
+          "value": 0.0,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187100626000014/wk-form4_1797284511.xml"
+        },
+        {
+          "date": "2026-12-10",
+          "insider_name": "Vladimir Tenev",
+          "title": "Chief Executive Officer",
+          "transaction_type": "Derivative_Sale",
+          "shares": 1000000,
+          "price": null,
+          "value": null,
+          "shares_owned_after": 0,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187100626000014/wk-form4_1797284511.xml"
+        },
         {
           "date": "2026-12-03",
           "insider_name": "Shiv Verma",
@@ -3669,78 +3753,6 @@
           "shares_owned_after": 0,
           "form": "4",
           "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000187100626000008/wk-form4_1790165319.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Shiv Verma",
-          "title": "Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 300,
-          "price": 106.1767,
-          "value": 31853.01,
-          "shares_owned_after": 56858,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000210858926000024/wk-form4_1789677670.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Shiv Verma",
-          "title": "Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 1851,
-          "price": 109.2267,
-          "value": 202178.6217,
-          "shares_owned_after": 56858,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000210858926000024/wk-form4_1789677670.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Shiv Verma",
-          "title": "Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 6032,
-          "price": 110.2586,
-          "value": 665079.8752,
-          "shares_owned_after": 56858,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000210858926000024/wk-form4_1789677670.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Shiv Verma",
-          "title": "Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 1289,
-          "price": 111.0825,
-          "value": 143185.3425,
-          "shares_owned_after": 56858,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000210858926000024/wk-form4_1789677670.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Shiv Verma",
-          "title": "Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 1800,
-          "price": 112.1811,
-          "value": 201925.98,
-          "shares_owned_after": 56858,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000210858926000024/wk-form4_1789677670.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Shiv Verma",
-          "title": "Chief Financial Officer",
-          "transaction_type": "Sale",
-          "shares": 200,
-          "price": 112.825,
-          "value": 22565,
-          "shares_owned_after": 56858,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000210858926000024/wk-form4_1789677670.xml"
         }
       ],
       "institutional_holdings": {
@@ -3788,7 +3800,7 @@
     },
     "SNDK": {
       "ticker": "SNDK",
-      "fetched_at": "2026-12-14T04:05:55.699354Z",
+      "fetched_at": "2026-12-20T17:35:47.971490Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -4474,174 +4486,6 @@
           "shares_owned_after": 42109,
           "form": "4",
           "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000039/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-15",
-          "insider_name": "Luis Felipe Visoso",
-          "title": "EVP & CFO",
-          "transaction_type": "Sale",
-          "shares": 1000,
-          "price": 1568.83,
-          "value": 1568830,
-          "shares_owned_after": 130976,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000033/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 14364,
-          "price": 1522.5874,
-          "value": 21870445.4136,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 181,
-          "price": 1522.87,
-          "value": 275639.47,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 3075,
-          "price": 1524.2678,
-          "value": 4687123.485,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 2280,
-          "price": 1526.4463,
-          "value": 3480297.564,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 4080,
-          "price": 1528.4464,
-          "value": 6236061.312,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 359,
-          "price": 1529.36,
-          "value": 549040.24,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 1200,
-          "price": 1532.17,
-          "value": 1838604,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 700,
-          "price": 1535.1168,
-          "value": 1074581.76,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 1695,
-          "price": 1535.9626,
-          "value": 2603456.607,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 3200,
-          "price": 1537.6776,
-          "value": 4920568.32,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 1480,
-          "price": 1539.19,
-          "value": 2278001.2,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 864,
-          "price": 1540.7796,
-          "value": 1331233.5744,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
-        },
-        {
-          "date": "2026-09-14",
-          "insider_name": "David Goeckeler",
-          "title": "Chairman & CEO",
-          "transaction_type": "Sale",
-          "shares": 360,
-          "price": 1541.8811,
-          "value": 555077.196,
-          "shares_owned_after": 413410,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000124264826000032/edgardoc.xml"
         }
       ],
       "institutional_holdings": {
@@ -4689,7 +4533,7 @@
     },
     "SPCX": {
       "ticker": "SPCX",
-      "fetched_at": "2026-12-14T04:06:01.330503Z",
+      "fetched_at": "2026-12-20T17:35:53.291344Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
         {
@@ -4715,18 +4559,6 @@
           "shares_owned_after": 460624307,
           "form": "4",
           "source_url": "https://www.sec.gov/Archives/edgar/data/1181412/000121390026105393/ownership.xml"
-        },
-        {
-          "date": "2026-09-11",
-          "insider_name": "Antonio J. Gracias",
-          "title": "Director",
-          "transaction_type": "Other_Disposition",
-          "shares": 42790223,
-          "price": null,
-          "value": null,
-          "shares_owned_after": 460624307,
-          "form": "4",
-          "source_url": "https://www.sec.gov/Archives/edgar/data/1181412/000121390026100186/ownership.xml"
         },
         {
           "date": "2026-04-18",
@@ -4954,9 +4786,33 @@
     },
     "XE": {
       "ticker": "XE",
-      "fetched_at": "2026-12-14T04:06:02.286689Z",
+      "fetched_at": "2026-12-20T17:35:53.992723Z",
       "source": "edgartools 6.4.0 / SEC EDGAR",
       "insider_trades": [
+        {
+          "date": "2026-12-16",
+          "insider_name": "Jeffrey Clay Sell",
+          "title": "Chief Executive Officer",
+          "transaction_type": "Sale",
+          "shares": 350000,
+          "price": 8.41,
+          "value": 2943500,
+          "shares_owned_after": 2092468,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2088896/000199498226000002/ownership.xml"
+        },
+        {
+          "date": "2026-12-13",
+          "insider_name": "James E Ferland Jr",
+          "title": "Director",
+          "transaction_type": "Award",
+          "shares": 9414,
+          "price": 0,
+          "value": 0.0,
+          "shares_owned_after": 9414,
+          "form": "4",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2088896/000140451226000004/ownership.xml"
+        },
         {
           "date": "2026-11-30",
           "insider_name": "Carlos Francisco Aguilar",

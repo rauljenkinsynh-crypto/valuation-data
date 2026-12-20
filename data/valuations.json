@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-19T07:27:55Z",
+  "fetched_at": "2026-12-20T17:35:55Z",
   "valuation_date": "2026-12-18",
   "source": "本仓库 scripts/valuations.py（七只试点模型移植）；实时输入为现价与 beta，其余假设见 scripts/assumptions.py",
   "inputs": {
@@ -372,7 +372,7 @@
         "ev_ebitda": {
           "AMD": 74.893,
           "AVGO": 29.735,
-          "MU": 8.586
+          "MU": 5.4
         },
         "median_ev_ebitda": 29.73,
         "note": "TSM 的 EV/EBITDA 在 Yahoo 上不可用（ADR 美元价与新台币财报币种口径不一致），不参与中位数"
@@ -686,7 +686,7 @@
         }
       },
       "peers": {
-        "forward_pe_median": 2.602065,
+        "forward_pe_median": 2.614005,
         "forward_pe_core3_median": 2.3675265,
         "trailing_pe_median": 13.36873,
         "ev_ebitda_median": 4.718,
@@ -713,12 +713,12 @@
         ],
         "r2": 0.3934,
         "roe_norm": 0.16615564875886843,
-        "roe_peak": 0.8826,
+        "roe_peak": 1.04476,
         "pb_pred_norm": 1.4642677788212362,
-        "pb_pred_peak": 6.51853972689325,
+        "pb_pred_peak": 7.662523537610053,
         "bvps": 122.30687643627364,
         "value_norm": 179.09001829390579,
-        "value_peak": 797.2622329220736
+        "value_peak": 937.1793195045111
       },
       "target_price": {
         "dcf": 84.28,
@@ -735,8 +735,7 @@
         "divergence_pct": 0.3500942321354488,
         "rule": "DCF 口径与倍数口径差 35.0%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
-      "confidence": "低",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "confidence": "低"
     },
     "SNDK": {
       "ticker": "SNDK",
@@ -1001,8 +1000,8 @@
       "peers": {
         "forward_pe_median": 3.913576,
         "trailing_pe_median": 13.36873,
-        "ev_ebitda_median": 8.586,
-        "pb_median": 6.5906825,
+        "ev_ebitda_median": 5.4,
+        "pb_median": 6.46,
         "note": "同业前瞻市盈率中位数是峰值盈利下的倍数，不可直接乘正常化 EPS（会把周期数两次），只作峰值证据"
       },
       "pe_history": {
@@ -1014,23 +1013,23 @@
       },
       "pb_roe_regression": {
         "coef": [
-          -3.8489,
-          13.0274
+          -3.3592,
+          11.4812
         ],
-        "r2": 0.8903,
+        "r2": 0.6797,
         "roe_norm": 0.07512756603224699,
         "roe_peak": 1.41174,
-        "pb_pred_norm": -2.8701457449316568,
-        "pb_pred_peak": 14.542436016437074,
+        "pb_pred_norm": -2.4966935422356573,
+        "pb_pred_peak": 12.849237929906142,
         "bvps": 13.433498378009219,
-        "value_norm": -38.55609820918947,
-        "value_peak": 195.3557906391103
+        "value_norm": -33.53932865000879,
+        "value_peak": 172.6102168900487
       },
       "target_price": {
         "dcf": 10.31,
         "multiple": 0.35,
         "hist": 0.09,
-        "evebitda_crosscheck": 8.19,
+        "evebitda_crosscheck": 7.49,
         "ebitda_norm": 229,
         "da_median": 193.5,
         "single": null,
@@ -1042,8 +1041,7 @@
         "rule": "DCF 口径与倍数口径差 2845.7%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
       "confidence": "低",
-      "notes": "历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径；净现金含 1,777 百万美元有价权益证券（3 年锁定期，变现受限），剔除则 DCF 基础价值低约 1.44 美元/股。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "历史只有 4 个财年（FY2023–FY2026），FY2023–FY2025 为分拆前 carve-out 口径；8:1 拆股 2026-11-20，全部每股数与股数均为拆股后口径；净现金含 1,777 百万美元有价权益证券（3 年锁定期，变现受限），剔除则 DCF 基础价值低约 1.44 美元/股。"
     },
     "INTC": {
       "ticker": "INTC",
@@ -1459,8 +1457,7 @@
         "rule": "SOTP 口径与 EV/Sales 地板口径差 6.2%（以较小值为基数），≤ 30% 阈值，按 SOTP 70% + EV/Sales 地板 30% 加权（有形账面价值地板为下限，不参与加权）"
       },
       "confidence": "低",
-      "notes": "托管股份衍生负债 13,705 百万美元（2026-09-26）基础处理是不当作债务扣除（托管股份已计入股数 5,315 百万股）；反向处理低 2.58 美元/股。132 百万股未释放托管股份按现价计约 7,577 百万美元，与负债账面值差额约 6,128 百万美元未解。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "托管股份衍生负债 13,705 百万美元（2026-09-26）基础处理是不当作债务扣除（托管股份已计入股数 5,315 百万股）；反向处理低 2.58 美元/股。132 百万股未释放托管股份按现价计约 7,577 百万美元，与负债账面值差额约 6,128 百万美元未解。"
     },
     "HOOD": {
       "ticker": "HOOD",
@@ -1807,7 +1804,7 @@
       },
       "peers": {
         "forward_pe": {
-          "SCHW": 11.971442,
+          "SCHW": 12.003721,
           "IBKR": 24.834883,
           "COIN": 37.60941,
           "SOFI": 14.628875,
@@ -2280,8 +2277,7 @@
         "rule": "SOTP 口径与 EV/Sales 地板口径差 38.5%（以较小值为基数），> 30% 阈值，只给区间、不给单点"
       },
       "confidence": "低",
-      "notes": "至今无 10-K，年报数取自 S-1 F 页审计报表；TTM 经营利润为负，走亏损路，但 Q3 2026 单季经营利润 +2,791 百万美元为 2025 年以来已披露季度中最高，路由按 TTM 口径判定，不偷偷改路由；Yahoo sharesOutstanding 只含 Class A 股，市值口径用全股数 13,581.06 百万股。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "至今无 10-K，年报数取自 S-1 F 页审计报表；TTM 经营利润为负，走亏损路，但 Q3 2026 单季经营利润 +2,791 百万美元为 2025 年以来已披露季度中最高，路由按 TTM 口径判定，不偷偷改路由；Yahoo sharesOutstanding 只含 Class A 股，市值口径用全股数 13,581.06 百万股。"
     },
     "XE": {
       "ticker": "XE",
@@ -2721,9 +2717,16 @@
         "rule": "DCF 口径为负值（基础 −3.44 美元/股），EV/Sales 口径 8.42 美元/股；两者分歧无法用“以较小值为基数的百分比”度量，按规则只给区间、不给单点（区间仅来自 EV/Sales 交叉）"
       },
       "confidence": "极低",
-      "notes": "单一经营分部，SOTP 不适用；至今无 10-K，年报数取自 424B4 招股书内 XERC 审计报表；Yahoo sharesOutstanding 只含 Class A 股，市值与每股价值均用 A+B 合计 406.206066 百万股；Yahoo totalRevenue 不含政府补助收入，EV/Sales 主口径用总收入 200.727 百万美元；DCF 三情景全为负值，且三情景倒挂（乐观 −3.77 < 基础 −2.94 < 悲观 −1.68）：负利润率下增长越快烧钱越多，不是算错。",
-      "price_source": "Yahoo/yfinance history（chart v8 兜底）"
+      "notes": "单一经营分部，SOTP 不适用；至今无 10-K，年报数取自 424B4 招股书内 XERC 审计报表；Yahoo sharesOutstanding 只含 Class A 股，市值与每股价值均用 A+B 合计 406.206066 百万股；Yahoo totalRevenue 不含政府补助收入，EV/Sales 主口径用总收入 200.727 百万美元；DCF 三情景全为负值，且三情景倒挂（乐观 −3.77 < 基础 −2.94 < 悲观 −1.68）：负利润率下增长越快烧钱越多，不是算错。"
     }
   },
-  "stale_inputs": []
+  "stale_inputs": [
+    "HOOD price/beta",
+    "INTC price/beta",
+    "MU price/beta",
+    "NVDA price/beta",
+    "SNDK price/beta",
+    "SPCX price/beta",
+    "XE price/beta"
+  ]
 }
