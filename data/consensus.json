@@ -1,14 +1,14 @@
 {
-  "fetched_at": "2026-12-22T08:26:18Z",
+  "fetched_at": "2026-12-23T08:16:49Z",
   "source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
   "note": "共识只用 Yahoo/yfinance，不用 Parallel；TipRanks/MarketBeat/Zacks 不进管线。评级分布合计与 numberOfAnalystOpinions 口径可能不一致，原样并列，不调和。",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 141.44000244140625,
-      "previous_close": 141.22,
+      "as_of": "2026-12-23",
+      "price": 134.93,
+      "previous_close": 141.44,
       "target": {
         "mean": 231.21103,
         "median": 230.0,
@@ -25,9 +25,9 @@
         "high": 243.37,
         "low": 118.25
       },
-      "market_cap_usd": 3394560065536,
+      "market_cap_usd": 3238319882240,
       "forward_eps": 16.62243,
-      "trailing_eps": 9.31,
+      "trailing_eps": 8.88,
       "beta_yahoo": 2.318,
       "roe_yahoo": 1.17364,
       "distribution": {
@@ -65,26 +65,26 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
-        "count": 0,
-        "up": 0,
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
+        "count": 11,
+        "up": 2,
         "down": 0,
-        "maintain": 0,
-        "reiterate": 0,
-        "initiate": 0,
-        "price_target_raises": 0,
-        "price_target_lowers": 0,
-        "latest_record_date": "2026-11-12"
+        "maintain": 6,
+        "reiterate": 2,
+        "initiate": 1,
+        "price_target_raises": 1,
+        "price_target_lowers": 4,
+        "latest_record_date": "2026-12-09"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     },
     "MU": {
       "ticker": "MU",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 800.0,
-      "previous_close": 806.37,
+      "as_of": "2026-12-23",
+      "price": 773.915,
+      "previous_close": 800.0,
       "target": {
         "mean": 1298.6888,
         "median": 1200.0,
@@ -99,10 +99,10 @@
       },
       "fifty_two_week": {
         "high": 1255.0,
-        "low": 268.29
+        "low": 272.32
       },
-      "market_cap_usd": 904524070912,
-      "forward_eps": 206.31323,
+      "market_cap_usd": 875030904832,
+      "forward_eps": 205.7411,
       "trailing_eps": 110.86,
       "beta_yahoo": 2.46,
       "roe_yahoo": 1.04476,
@@ -141,26 +141,26 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
-        "count": 0,
-        "up": 0,
-        "down": 0,
-        "maintain": 0,
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
+        "count": 5,
+        "up": 1,
+        "down": 1,
+        "maintain": 3,
         "reiterate": 0,
         "initiate": 0,
         "price_target_raises": 0,
-        "price_target_lowers": 0,
-        "latest_record_date": "2026-10-22"
+        "price_target_lowers": 5,
+        "latest_record_date": "2026-12-09"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     },
     "INTC": {
       "ticker": "INTC",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 59.20000076293945,
-      "previous_close": 58.8,
+      "as_of": "2026-12-23",
+      "price": 56.87,
+      "previous_close": 59.2,
       "target": {
         "mean": 86.80952,
         "median": 84.0,
@@ -177,7 +177,7 @@
         "high": 142.35,
         "low": 34.95
       },
-      "market_cap_usd": 314648002560,
+      "market_cap_usd": 302264025088,
       "forward_eps": 1.79401,
       "trailing_eps": -2.36,
       "beta_yahoo": 2.437,
@@ -217,8 +217,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -229,14 +229,14 @@
         "price_target_lowers": 0,
         "latest_record_date": "2026-11-12"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     },
     "HOOD": {
       "ticker": "HOOD",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 75.05000305175781,
-      "previous_close": 73.14,
+      "as_of": "2026-12-23",
+      "price": 75.31,
+      "previous_close": 75.05,
       "target": {
         "mean": 115.90844,
         "median": 110.0,
@@ -253,9 +253,9 @@
         "high": 126.74,
         "low": 61.26
       },
-      "market_cap_usd": 67581870080,
-      "forward_eps": 3.23958,
-      "trailing_eps": 2.17,
+      "market_cap_usd": 67815993344,
+      "forward_eps": 3.23453,
+      "trailing_eps": 2.18,
       "beta_yahoo": 2.571,
       "roe_yahoo": 0.21452999,
       "distribution": {
@@ -293,26 +293,26 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
-        "count": 0,
-        "up": 0,
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
+        "count": 4,
+        "up": 1,
         "down": 0,
-        "maintain": 0,
+        "maintain": 2,
         "reiterate": 0,
-        "initiate": 0,
+        "initiate": 1,
         "price_target_raises": 0,
-        "price_target_lowers": 0,
-        "latest_record_date": "2026-10-30"
+        "price_target_lowers": 2,
+        "latest_record_date": "2026-12-09"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     },
     "SNDK": {
       "ticker": "SNDK",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 91.8499984741211,
-      "previous_close": 92.32,
+      "as_of": "2026-12-23",
+      "price": 86.34,
+      "previous_close": 91.85,
       "target": {
         "mean": 220.44792,
         "median": 228.125,
@@ -327,11 +327,11 @@
       },
       "fifty_two_week": {
         "high": 294.29874,
-        "low": 28.325
+        "low": 29.25
       },
-      "market_cap_usd": 104554217472,
-      "forward_eps": 35.31745,
-      "trailing_eps": 14.95,
+      "market_cap_usd": 98282102784,
+      "forward_eps": 35.47951,
+      "trailing_eps": 15.64,
       "beta_yahoo": null,
       "roe_yahoo": 1.41174,
       "distribution": {
@@ -369,26 +369,26 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
-        "count": 0,
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
+        "count": 4,
         "up": 0,
         "down": 0,
-        "maintain": 0,
+        "maintain": 4,
         "reiterate": 0,
         "initiate": 0,
         "price_target_raises": 0,
-        "price_target_lowers": 0,
-        "latest_record_date": "2026-11-02"
+        "price_target_lowers": 1,
+        "latest_record_date": "2026-12-08"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     },
     "SPCX": {
       "ticker": "SPCX",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 151.77000427246094,
-      "previous_close": 154.0,
+      "as_of": "2026-12-23",
+      "price": 150.35,
+      "previous_close": 151.77,
       "target": {
         "mean": 251.358,
         "median": 235.0,
@@ -405,9 +405,9 @@
         "high": 225.64,
         "low": 104.83
       },
-      "market_cap_usd": 2061198163968,
-      "forward_eps": 3.32864,
-      "trailing_eps": 0.23,
+      "market_cap_usd": 2041913147392,
+      "forward_eps": 2.74233,
+      "trailing_eps": 0.24,
       "beta_yahoo": null,
       "roe_yahoo": null,
       "distribution": {
@@ -445,26 +445,26 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
-        "count": 0,
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
+        "count": 2,
         "up": 0,
         "down": 0,
-        "maintain": 0,
+        "maintain": 1,
         "reiterate": 0,
-        "initiate": 0,
+        "initiate": 1,
         "price_target_raises": 0,
         "price_target_lowers": 0,
-        "latest_record_date": "2026-11-05"
+        "latest_record_date": "2026-12-07"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     },
     "XE": {
       "ticker": "XE",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-22",
-      "price": 10.390000343322754,
-      "previous_close": 9.51,
+      "as_of": "2026-12-23",
+      "price": 9.84,
+      "previous_close": 10.39,
       "target": {
         "mean": 20.45,
         "median": 17.0,
@@ -481,9 +481,9 @@
         "high": 37.1,
         "low": 6.91
       },
-      "market_cap_usd": 4222144000,
-      "forward_eps": -0.78385,
-      "trailing_eps": -0.97,
+      "market_cap_usd": 3998642688,
+      "forward_eps": -0.78356,
+      "trailing_eps": -0.96,
       "beta_yahoo": null,
       "roe_yahoo": -0.37601003,
       "distribution": {
@@ -521,8 +521,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-22",
-        "window_end": "2026-12-22",
+        "window_start": "2026-11-23",
+        "window_end": "2026-12-23",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -531,9 +531,9 @@
         "initiate": 0,
         "price_target_raises": 0,
         "price_target_lowers": 0,
-        "latest_record_date": "2026-11-03"
+        "latest_record_date": "2026-11-20"
       },
-      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance history（chart v8 兜底），2026-12-21）"
+      "price_source": "run_price（与 valuations 同一现价：Yahoo/yfinance info currentPrice（chart v8 日线最后可用收盘 2026-12-21，info 现价补齐，交易日 2026-12-22），2026-12-22）"
     }
   }
 }
