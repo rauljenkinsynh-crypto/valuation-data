@@ -1,12 +1,12 @@
 {
-  "fetched_at": "2026-12-25T08:35:53Z",
+  "fetched_at": "2026-12-26T08:13:05Z",
   "source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
   "note": "共识只用 Yahoo/yfinance，不用 Parallel；TipRanks/MarketBeat/Zacks 不进管线。评级分布合计与 numberOfAnalystOpinions 口径可能不一致，原样并列，不调和。",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 141.8300018310547,
       "previous_close": 140.81,
       "target": {
@@ -65,8 +65,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -82,7 +82,7 @@
     "MU": {
       "ticker": "MU",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 760.1900024414062,
       "previous_close": 771.03,
       "target": {
@@ -94,7 +94,7 @@
       "analysts": {
         "count": 46,
         "recommendation_key": "strong_buy",
-        "recommendation_mean": 1.44898,
+        "recommendation_mean": 1.42857,
         "average_rating": "1.4 - Strong Buy"
       },
       "fifty_two_week": {
@@ -110,9 +110,9 @@
         "0m": {
           "strong_buy": 9,
           "buy": 34,
-          "hold": 5,
+          "hold": 6,
           "sell": 0,
-          "strong_sell": 1,
+          "strong_sell": 0,
           "total": 49
         },
         "-1m": {
@@ -141,8 +141,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -158,7 +158,7 @@
     "INTC": {
       "ticker": "INTC",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 57.06999969482422,
       "previous_close": 58.0,
       "target": {
@@ -217,8 +217,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -234,7 +234,7 @@
     "HOOD": {
       "ticker": "HOOD",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 76.63999938964844,
       "previous_close": 75.76,
       "target": {
@@ -246,8 +246,8 @@
       "analysts": {
         "count": 32,
         "recommendation_key": "buy",
-        "recommendation_mean": 1.64706,
-        "average_rating": "1.6 - Buy"
+        "recommendation_mean": 1.67647,
+        "average_rating": "1.7 - Buy"
       },
       "fifty_two_week": {
         "high": 126.74,
@@ -262,9 +262,9 @@
         "0m": {
           "strong_buy": 6,
           "buy": 20,
-          "hold": 8,
+          "hold": 7,
           "sell": 0,
-          "strong_sell": 0,
+          "strong_sell": 1,
           "total": 34
         },
         "-1m": {
@@ -293,8 +293,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -310,7 +310,7 @@
     "SNDK": {
       "ticker": "SNDK",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 87.45999908447266,
       "previous_close": 87.315,
       "target": {
@@ -369,8 +369,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -386,7 +386,7 @@
     "SPCX": {
       "ticker": "SPCX",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 155.14999389648438,
       "previous_close": 154.91,
       "target": {
@@ -445,8 +445,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -462,17 +462,17 @@
     "XE": {
       "ticker": "XE",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-26",
       "price": 10.75,
       "previous_close": 10.01,
       "target": {
-        "mean": 20.45,
+        "mean": 19.53545,
         "median": 17.0,
         "high": 42.0,
         "low": 9.0
       },
       "analysts": {
-        "count": 10,
+        "count": 11,
         "recommendation_key": "buy",
         "recommendation_mean": 1.91667,
         "average_rating": "1.9 - Buy"
@@ -521,8 +521,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-11-25",
-        "window_end": "2026-12-25",
+        "window_start": "2026-11-26",
+        "window_end": "2026-12-26",
         "count": 0,
         "up": 0,
         "down": 0,
