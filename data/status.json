@@ -1,7 +1,44 @@
 {
-  "fetched_at": "2026-12-26T07:57:01Z",
+  "fetched_at": "2026-12-27T18:18:43Z",
   "valuation_date": null,
   "sources": {
+    "edgar": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-27T18:18:44Z",
+      "last_ok": "2026-12-27T18:18:44Z",
+      "stale": false
+    },
+    "financials_edgartools": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-27T18:19:30Z",
+      "last_ok": "2026-12-27T18:19:30Z",
+      "stale": false
+    },
+    "ownership": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-27T18:20:06Z",
+      "last_ok": "2026-12-27T18:20:06Z",
+      "stale": false
+    },
+    "valuations": {
+      "status": "ok",
+      "error": null,
+      "fetched_at": "2026-12-27T18:20:15Z",
+      "last_ok": "2026-12-27T18:20:15Z",
+      "stale": false,
+      "stale_inputs": [
+        "HOOD price/beta",
+        "INTC price/beta",
+        "MU price/beta",
+        "NVDA price/beta",
+        "SNDK price/beta",
+        "SPCX price/beta",
+        "XE price/beta"
+      ]
+    },
     "price": {
       "status": "ok",
       "error": null,
@@ -14,34 +51,6 @@
       "error": null,
       "fetched_at": "2026-12-26T08:13:06Z",
       "last_ok": "2026-12-26T08:13:06Z",
-      "stale": false
-    },
-    "valuations": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-26T08:13:11Z",
-      "last_ok": "2026-12-26T08:13:11Z",
-      "stale": false
-    },
-    "edgar": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-20T17:34:22Z",
-      "last_ok": "2026-12-20T17:34:22Z",
-      "stale": false
-    },
-    "financials_edgartools": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-20T17:35:18Z",
-      "last_ok": "2026-12-20T17:35:18Z",
-      "stale": false
-    },
-    "ownership": {
-      "status": "ok",
-      "error": null,
-      "fetched_at": "2026-12-20T17:35:55Z",
-      "last_ok": "2026-12-20T17:35:55Z",
       "stale": false
     },
     "fred": {

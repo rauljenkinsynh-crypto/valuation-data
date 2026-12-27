@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-20T17:34:20Z",
+  "fetched_at": "2026-12-27T18:18:43Z",
   "source": "SEC EDGAR submissions 接口（data.sec.gov/submissions）",
   "tickers": {
     "NVDA": {
@@ -99,11 +99,11 @@
       },
       "latest_8k": {
         "form": "8-K",
-        "filing_date": "2026-10-27",
-        "accession_number": "0001783879-26-000164",
-        "report_date": "2026-10-27",
-        "primary_document": "hood-20261027.htm",
-        "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000164/hood-20261027.htm"
+        "filing_date": "2026-12-23",
+        "accession_number": "0001783879-26-000181",
+        "report_date": "2026-12-17",
+        "primary_document": "hood-20261217.htm",
+        "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000181/hood-20261217.htm"
       }
     },
     "SNDK": {
