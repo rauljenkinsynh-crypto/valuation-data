@@ -1,26 +1,26 @@
 {
-  "fetched_at": "2026-12-31T08:46:31Z",
+  "fetched_at": "2027-01-01T09:00:06Z",
   "valuation_date": null,
   "sources": {
     "price": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-12-31T09:02:38Z",
-      "last_ok": "2026-12-31T09:02:38Z",
+      "fetched_at": "2027-01-01T09:16:44Z",
+      "last_ok": "2027-01-01T09:16:44Z",
       "stale": false
     },
     "consensus": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-12-31T09:02:39Z",
-      "last_ok": "2026-12-31T09:02:39Z",
+      "fetched_at": "2027-01-01T09:16:47Z",
+      "last_ok": "2027-01-01T09:16:47Z",
       "stale": false
     },
     "valuations": {
       "status": "ok",
       "error": null,
-      "fetched_at": "2026-12-31T09:02:43Z",
-      "last_ok": "2026-12-31T09:02:43Z",
+      "fetched_at": "2027-01-01T09:16:57Z",
+      "last_ok": "2027-01-01T09:16:57Z",
       "stale": false
     },
     "edgar": {
