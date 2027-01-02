@@ -1,12 +1,12 @@
 {
-  "fetched_at": "2027-01-01T09:16:44Z",
+  "fetched_at": "2027-01-02T08:55:26Z",
   "source": "Yahoo/yfinance（info / recommendations / upgrades_downgrades）",
   "note": "共识只用 Yahoo/yfinance，不用 Parallel；TipRanks/MarketBeat/Zacks 不进管线。评级分布合计与 numberOfAnalystOpinions 口径可能不一致，原样并列，不调和。",
   "tickers": {
     "NVDA": {
       "ticker": "NVDA",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 134.85000610351562,
       "previous_close": 136.67,
       "target": {
@@ -54,19 +54,11 @@
           "sell": 1,
           "strong_sell": 0,
           "total": 62
-        },
-        "-3m": {
-          "strong_buy": 10,
-          "buy": 49,
-          "hold": 2,
-          "sell": 1,
-          "strong_sell": 0,
-          "total": 62
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -82,7 +74,7 @@
     "MU": {
       "ticker": "MU",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 680.030029296875,
       "previous_close": 698.22,
       "target": {
@@ -94,7 +86,7 @@
       "analysts": {
         "count": 45,
         "recommendation_key": "strong_buy",
-        "recommendation_mean": 1.42857,
+        "recommendation_mean": 1.4375,
         "average_rating": "1.4 - Strong Buy"
       },
       "fifty_two_week": {
@@ -130,19 +122,11 @@
           "sell": 0,
           "strong_sell": 1,
           "total": 49
-        },
-        "-3m": {
-          "strong_buy": 9,
-          "buy": 36,
-          "hold": 3,
-          "sell": 0,
-          "strong_sell": 1,
-          "total": 49
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -158,19 +142,19 @@
     "INTC": {
       "ticker": "INTC",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 55.52000045776367,
       "previous_close": 56.57,
       "target": {
-        "mean": 86.80952,
-        "median": 84.0,
+        "mean": 87.21951,
+        "median": 85.0,
         "high": 160.0,
         "low": 50.0
       },
       "analysts": {
-        "count": 42,
+        "count": 41,
         "recommendation_key": "buy",
-        "recommendation_mean": 2.5,
+        "recommendation_mean": 2.48936,
         "average_rating": "2.5 - Buy"
       },
       "fifty_two_week": {
@@ -186,10 +170,10 @@
         "0m": {
           "strong_buy": 2,
           "buy": 12,
-          "hold": 33,
+          "hold": 32,
           "sell": 1,
           "strong_sell": 0,
-          "total": 48
+          "total": 47
         },
         "-1m": {
           "strong_buy": 2,
@@ -206,19 +190,11 @@
           "sell": 1,
           "strong_sell": 0,
           "total": 49
-        },
-        "-3m": {
-          "strong_buy": 1,
-          "buy": 14,
-          "hold": 32,
-          "sell": 1,
-          "strong_sell": 1,
-          "total": 49
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -234,19 +210,19 @@
     "HOOD": {
       "ticker": "HOOD",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 69.95999908447266,
       "previous_close": 70.28,
       "target": {
-        "mean": 114.72094,
+        "mean": 113.88091,
         "median": 110.0,
         "high": 170.0,
         "low": 59.0
       },
       "analysts": {
-        "count": 32,
+        "count": 33,
         "recommendation_key": "buy",
-        "recommendation_mean": 1.67647,
+        "recommendation_mean": 1.65714,
         "average_rating": "1.7 - Buy"
       },
       "fifty_two_week": {
@@ -261,11 +237,11 @@
       "distribution": {
         "0m": {
           "strong_buy": 6,
-          "buy": 20,
+          "buy": 21,
           "hold": 7,
           "sell": 0,
           "strong_sell": 1,
-          "total": 34
+          "total": 35
         },
         "-1m": {
           "strong_buy": 6,
@@ -282,19 +258,11 @@
           "sell": 1,
           "strong_sell": 1,
           "total": 32
-        },
-        "-3m": {
-          "strong_buy": 6,
-          "buy": 18,
-          "hold": 3,
-          "sell": 1,
-          "strong_sell": 1,
-          "total": 29
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -310,19 +278,19 @@
     "SNDK": {
       "ticker": "SNDK",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 83.7699966430664,
       "previous_close": 85.55,
       "target": {
-        "mean": 220.44792,
-        "median": 228.125,
+        "mean": 215.83,
+        "median": 218.75,
         "high": 375.0,
         "low": 85.0
       },
       "analysts": {
-        "count": 24,
+        "count": 25,
         "recommendation_key": "strong_buy",
-        "recommendation_mean": 1.48,
+        "recommendation_mean": 1.46154,
         "average_rating": "1.5 - Strong Buy"
       },
       "fifty_two_week": {
@@ -337,11 +305,11 @@
       "distribution": {
         "0m": {
           "strong_buy": 4,
-          "buy": 17,
+          "buy": 18,
           "hold": 4,
           "sell": 0,
           "strong_sell": 0,
-          "total": 25
+          "total": 26
         },
         "-1m": {
           "strong_buy": 5,
@@ -361,8 +329,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -378,7 +346,7 @@
     "SPCX": {
       "ticker": "SPCX",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 152.33999633789062,
       "previous_close": 151.0,
       "target": {
@@ -413,13 +381,21 @@
         },
         "-1m": {
           "strong_buy": 8,
+          "buy": 26,
+          "hold": 6,
+          "sell": 2,
+          "strong_sell": 1,
+          "total": 43
+        },
+        "-2m": {
+          "strong_buy": 8,
           "buy": 25,
           "hold": 6,
           "sell": 2,
           "strong_sell": 0,
           "total": 41
         },
-        "-2m": {
+        "-3m": {
           "strong_buy": 8,
           "buy": 23,
           "hold": 6,
@@ -429,8 +405,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
@@ -446,7 +422,7 @@
     "XE": {
       "ticker": "XE",
       "source": "Yahoo/yfinance (info / recommendations / upgrades_downgrades)",
-      "as_of": "2027-01-01",
+      "as_of": "2027-01-02",
       "price": 10.34000015258789,
       "previous_close": 10.44,
       "target": {
@@ -497,8 +473,8 @@
         }
       },
       "upgrades_downgrades_30d": {
-        "window_start": "2026-12-02",
-        "window_end": "2027-01-01",
+        "window_start": "2026-12-03",
+        "window_end": "2027-01-02",
         "count": 0,
         "up": 0,
         "down": 0,
